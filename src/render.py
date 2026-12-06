@@ -184,10 +184,23 @@ SHOW = CFG["fuels"]
 PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline; 1.0 = the original fast cut
 LONG = PACE >= 2.5 and "keys_long" in CFG
 KEYS = CFG["keys_long"] if LONG else [(y, sec * PACE) for y, sec in CFG["keys"]]
+# NARR=<json>: fit the long cut to a recorded narration. The file lists the year at which each caption starts
+# and, in seconds from the start of the audio, when its passage begins, plus the audio duration. The video
+# then has no thumbnail intro, so the audio track starts at 0:00.
+NARR = os.environ.get("NARR") if LONG else None
+if NARR:
+    import json
+    _n = json.load(open(NARR))
+    _t0, KEYS, _prev = KEYS[0][0], [], 0.0
+    KEYS.append((_t0, 0.0))
+    for _y, _t in zip(_n["years"], _n["starts"]):
+        _prev = max(_t - 0.15, _prev + 0.3)
+        KEYS.append((_y, _prev))
+    KEYS.append((T_END, _n["duration"] + 1.0))
 T0 = KEYS[0][0]
-INTRO = int(1.6 * FPS)            # final picture shown first (the thumbnail), then rewind
-XFADE = int(0.7 * FPS)
-HOLD0 = int(0.5 * FPS)
+INTRO = 0 if NARR else int(1.6 * FPS)            # final picture shown first (the thumbnail), then rewind
+XFADE = 0 if NARR else int(0.7 * FPS)
+HOLD0 = 0 if NARR else int(0.5 * FPS)
 RUN = int(KEYS[-1][1] * FPS)
 OUTRO = int(5.5 * FPS)
 N_FRAMES = INTRO + XFADE + HOLD0 + RUN + OUTRO

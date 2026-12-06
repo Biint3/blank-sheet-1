@@ -46,7 +46,20 @@ KEYS = [(T0, 0.0), (1965.0, 4.5), (1991.0, 15.0), (2015.0, 24.0), (T_END, 39.5)]
 PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline
 KEYS = [(y, sec * PACE) for y, sec in KEYS]
 LONG = PACE >= 2.5
-INTRO, XFADE, HOLD0 = int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS)
+# NARR=<json>: fit the long cut to a recorded narration. The file lists the year at which each caption starts
+# and, in seconds from the start of the audio, when its passage begins, plus the audio duration. The video
+# then has no thumbnail intro, so the audio track starts at 0:00.
+NARR = os.environ.get("NARR") if LONG else None
+if NARR:
+    import json
+    _n = json.load(open(NARR))
+    _t0, KEYS, _prev = KEYS[0][0], [], 0.0
+    KEYS.append((_t0, 0.0))
+    for _y, _t in zip(_n["years"], _n["starts"]):
+        _prev = max(_t - 0.15, _prev + 0.3)
+        KEYS.append((_y, _prev))
+    KEYS.append((T_END, _n["duration"] + 1.0))
+INTRO, XFADE, HOLD0 = (0, 0, 0) if NARR else (int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS))
 RUN, OUTRO = int(KEYS[-1][1] * FPS), int(5.5 * FPS)
 RUN0 = INTRO + XFADE + HOLD0
 N_FRAMES = RUN0 + RUN + OUTRO
