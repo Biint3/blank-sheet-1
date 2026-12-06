@@ -176,6 +176,28 @@ Alt text: "Animated world map from 1957 to 2026. Sparks rise from launch sites e
 
 ---
 
+## 10 · Every storm since 1851 (new project)
+
+`out/storm_tracks_1920x1080.mp4` (16:9) and `out/storm_tracks_portrait_1080x1350.mp4` (4:5, two stacked half-worlds).
+
+**Hook options**
+> 13,289 hurricanes, typhoons and cyclones since 1851.
+> Not one has crossed the equator.
+
+> 175 years of storms in 60 seconds. Watch the equator stay empty.
+
+**Thread**
+1. Every tropical cyclone track in NOAA's archive, drawn in the order they happened and coloured by wind strength.
+2. Grey tracks have no wind record at all. Before aircraft (1944) and satellites (1960) a storm only existed if a ship or a coast met it. The "rise" in storms to 1970 is a rise in observers.
+3. Since 1980, when satellites cover every ocean: about 89 tropical storms a year, with no trend in the number.
+4. The equator is empty because a storm needs the Earth's rotation to spin, and that force is zero there. The closest named storm on record, Vamei (2001), formed at 1.4°N.
+5. The South Atlantic has three tracks in 175 years. One hurricane: March 2004, Brazil.
+6. The western North Pacific makes 29% of the world's storms.
+7. Data: NOAA IBTrACS v04r01; simplified tracks from Tristan Hotham's open repository. Winds are 1-minute, Saffir-Simpson scale.
+
+**Caveats to keep if challenged**: early winds (1950s–60s) were often overestimated, so the Category 5 count
+is not a trend; the time along each track is interpolated by distance.
+
 ## LinkedIn (16:9, `*_wide_1920x1080.mp4`)
 
 Upload the video natively (no link in the post; put the source in the first comment). LinkedIn

@@ -41,6 +41,18 @@ python3 rockets/prep.py               # -> rockets/launches.csv (needs world/bas
 rockets/make_video.sh                 # -> out/liftoff_*.mp4
 ```
 
+### Every storm since 1851 (`storms/`)
+
+A separate project: all 13,289 tropical cyclone tracks in NOAA IBTrACS, animated in order.
+
+    python3 storms/prep.py            # decode storms/data/tracks/*.json -> storms/segments.npz
+    storms/make_video.sh              # 16:9  -> out/storm_tracks_1920x1080.mp4
+    LAYOUT=portrait storms/make_video.sh   # 4:5 -> out/storm_tracks_portrait_1080x1350.mp4
+
+Track data: NOAA IBTrACS v04r01 (public domain), simplified tracks from
+github.com/Tristan-Hotham/hurricane-tracks (MIT, licence in `storms/data/`). Colour is the mean
+intensity of the tracks through a pixel, brightness their number; tracks without a wind record are grey.
+
 ### Formats
 
 Every renderer takes two environment variables:
