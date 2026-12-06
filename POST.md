@@ -1,6 +1,6 @@
 # Posting kit
 
-Eight videos, all 4:5 (1080×1350, fills the mobile feed), 35–50 s, 30 fps.
+Nine videos, all 4:5 (1080×1350, fills the mobile feed), 35–50 s, 30 fps.
 Each opens on the finished picture for 1.6 s, so the autoplay thumbnail is the strongest frame, then rewinds and plays.
 
 | # | File (`out/…_1080x1350.mp4`) | Scope | Best for |
@@ -12,11 +12,12 @@ Each opens on the finished picture for 1.6 s, so the autoplay thumbnail is the s
 | 5 | `europe_wind_and_solar` | Europe, wind + solar, 2000–2025 | renewables X; the most "wow" growth |
 | 6 | `the_atomic_age_2035` | World reactors, 1954–2035 (scenario after 2025) | "what happens next"; the China story |
 | 7 | `europe_nuclear_age_2035` | Europe reactors, 1954–2035 (scenario after 2025) | follow-up to 3 |
+| 9 | `europe_wind_and_solar_2030` | Europe wind + solar, 2000–2030 (scenario after 2025) | follow-up to 5; "can Europe actually do this?" |
 | 8 | `liftoff` | World, every orbital launch, 1957–2026 | space X; a different audience entirely |
 
 Suggested order: 1 first. If it lands, post 2 a few days later as "I did the whole world", then 3–5 as replies/quote-posts
 to whichever argument breaks out under the first one. Don't post everything in one day.
-The 2035 versions (6, 7) work best as the reply to "so what happens next?" under 2 and 3. `liftoff` stands alone.
+The scenario versions (6, 7, 9) work best as the reply to "so what happens next?" under 2 and 3. `liftoff` stands alone.
 
 ---
 
@@ -132,6 +133,20 @@ Same assumptions as 6. The picture: Spain closes five of its seven reactors, Bri
 
 ---
 
+## 9 · Wind and sun, to 2030 (scenario)
+
+> Europe's governments have promised to double wind and solar by 2030.
+>
+> This is what that looks like on the map: nearly as much in five years as in the last 25.
+
+Thread material:
+- The scenario: the EU's final national energy and climate plans add up to 450 GW of wind and 670 GW of solar in 2030, from 231 and 338 GW in 2024 (Ember's tally). That is ×1.95 and ×1.98. The video grows every country's mapped fleet by those factors.
+- On the map that is about 375 GW of new farms on top of 447 GW today (plants ≥ 1 MW; rooftop solar not shown).
+- Be upfront: the new sites are illustrative. They are placed near farms each country has built since 2015, not at real project locations, and every country gets the same growth factor rather than its own target. The video says "SCENARIO" and the last caption says the sites are illustrative.
+- The honest framing is a question, not a prediction: wind added about 12 GW on this map in 2025; the target needs about 47 GW a year.
+
+---
+
 ## 8 · Liftoff (rocket launches)
 
 **Post (pick one)**
@@ -153,7 +168,8 @@ Same assumptions as 6. The picture: Spain closes five of its seven reactors, Bri
 3. `liftoff_2005.png` — After 1991 Russia's rate falls by two thirds. 2004: 54 launches worldwide, the fewest since 1961.
 4. `liftoff_2017.png` — China passes Russia in 2016 and has stayed ahead in every year since 2018.
 5. `liftoff_2026.png` — 2021: 146. 2023: 221. 2025: 329. SpaceX went from 25 launches in 2020 to 170 in 2025, more than the whole world managed in any year before 2022.
-6. Reliability: 57% of launch attempts in the 1950s failed. In the 2020s, 4%.
+6. Satellites: those launches carried about 31,000 satellites and spacecraft. 13,000 of them are Starlink. 1967: 195 payloads. 2025: 4,570.
+6b. Reliability: 57% of launch attempts in the 1950s failed. In the 2020s, 4%.
 7. Caveats: these are launch attempts aimed at orbit or beyond (failures included, drawn grey; suborbital tests such as early Starship flights excluded). 2026 is a partial year, through 5 December. "Europe" is ESA/Arianespace plus national European launchers, so Kourou in French Guiana is European. "United States (other)" is every US launcher except SpaceX. Data: Jonathan McDowell's General Catalog of Artificial Space Objects (planet4589.org), CC-BY.
 
 Alt text: "Animated world map from 1957 to 2026. Sparks rise from launch sites each time a rocket flies: red from Baikonur and Plesetsk through the Cold War, blue from Florida and California, then yellow across China and a teal burst from Florida and California as SpaceX takes over. A bar chart below counts launches per year, flat near 100 for decades, then tripling after 2020."

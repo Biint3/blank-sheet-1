@@ -47,6 +47,7 @@ px = (X1 - X0) / W
 t = d.t.values
 cat = d.cat.map({c: i for i, c in enumerate(CAT)}).values
 ok = d.ok.values
+NPAY, NSTAR = d.npay.values, d.nstar.values
 sites = sorted(d.site.unique())
 sidx = d.site.map({s: i for i, s in enumerate(sites)}).values
 sx = np.array([(d.x[d.site == s].iloc[0] - X0) / px for s in sites]) + PAD
@@ -77,7 +78,7 @@ CAPTIONS = [
     (2004, 2009.5, "eu", "2004: 54 launches, the fewest since 1961"),
     (2010.5, 2015.9, "spx", "December 2015: a booster flies back and lands"),
     (2016.2, 2018.4, "cn", "China overtakes Russia"),
-    (2018.8, 2021.3, "spx", "Reused rockets. The curve bends upward"),
+    (2018.8, 2021.3, "spx", "Reused rockets, and satellites by the thousand: Starlink"),
     (2021.5, 2023.6, "spx", "2021: the 1967 record finally falls"),
     (2024, 2025.95, "spx", "2025: SpaceX alone flies {spx} times, more than the whole world in any year before 2022"),
     (2026.15, 2028, "cn", "{ylast}: {nlast} launches by {last}. Four in five are American or Chinese"),
@@ -232,7 +233,14 @@ def overlay(year, rf):
     dr.text((P(40), P(654)), f"{total:,}", font=F_BIG, fill=INK, features=["tnum"])
     wn = dr.textlength(f"{total:,}", font=F_BIG, features=["tnum"]) / S
     dr.text((P(40 + wn + 10), P(668)), "launches so far", font=F_CAP, fill=INK2)
-    dr.text((P(40 + wn + 10), P(692)), "each spark = one launch · grey = failure · glow = launches from that site, coloured by who flies there now",
+    okd = done & ok
+    sats = f"{int(NPAY[okd].sum()):,}"
+    dr.text((P(1040), P(654)), sats, font=F_BIG, fill=INK, features=["tnum"], anchor="ra")
+    ws = dr.textlength(sats, font=F_BIG, features=["tnum"]) / S
+    dr.text((P(1040 - ws - 10), P(668)), "satellites and spacecraft sent up", font=F_CAP, fill=INK2, anchor="ra")
+    if NSTAR[okd].sum() > 0:
+        dr.text((P(1040 - ws - 10), P(692)), f"{int(NSTAR[okd].sum()):,} of them Starlink", font=F_AX, fill=INK3, anchor="ra")
+    dr.text((P(40 + wn + 10), P(692)), "each spark = one launch · grey = failure",
             font=F_AX, fill=INK3)
     for gv in (100, 200, 300):
         dr.line((P(CX0), P(cy(gv)), P(CX1), P(cy(gv))), fill=(255, 255, 255, 22), width=max(1, P(0.5)))
@@ -278,8 +286,8 @@ def overlay(year, rf):
         dr.text((P(914), P(ly - 8)), f"{cum[c]:,}", font=F_NUM, fill=INK + (a,), anchor="lm", features=["tnum"])
         dr.text((P(914), P(ly + 9)), NAME[name], font=F_AX, fill=INK2 + (a,), anchor="lm")
         ly += 44
-    dr.text((P(40), P(1334)), "Orbital and deep-space launch attempts from Earth, by launch date · SpaceX split out from other US launchers · "
-            "Data: Jonathan McDowell, General Catalog of Artificial Space Objects (planet4589.org)", font=F_TINY, fill=INK3)
+    dr.text((P(40), P(1334)), "Orbital and deep-space launch attempts, by launch date · glow = launches from that site, coloured by who flies there now · "
+            "Data: Jonathan McDowell, GCAT (planet4589.org)", font=F_TINY, fill=INK3)
     if HANDLE:
         dr.text((P(1040), P(1318)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
     return im

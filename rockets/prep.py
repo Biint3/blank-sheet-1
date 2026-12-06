@@ -14,6 +14,9 @@ d.columns = [c.strip("#").strip() for c in d.columns]
 for c in d.columns:
     d[c] = d[c].str.strip()
 L = d.drop_duplicates("Launch_Tag").copy()
+_p = d[d.Type.str.startswith("P")]                        # payload rows: satellites, probes, crew capsules
+L["npay"] = L.Launch_Tag.map(_p.groupby("Launch_Tag").size()).fillna(0).astype(int)
+L["nstar"] = L.Launch_Tag.map(_p[_p.PLName.str.contains("Starlink", na=False)].groupby("Launch_Tag").size()).fillna(0).astype(int)
 L["Launch_Site"] = L.Launch_Site.str.rstrip("?")
 
 # launch site code -> (lat, lon, name).  Air and sea launches use the drop / platform area.
@@ -71,7 +74,7 @@ L["lat"] = L.Launch_Site.map(lambda s: SITES[s][0]); L["lon"] = L.Launch_Site.ma
 L["site"] = L.Launch_Site.map(lambda s: SITES[s][2])
 L["x"], L["y"] = Transformer.from_crs(4326, PROJ, always_xy=True).transform(L.lon.values, L.lat.values)
 out = L.rename(columns={"Launch_Tag": "tag", "Agency": "agency", "LV_Type": "lv"})[
-    ["tag", "t", "year", "site", "lat", "lon", "x", "y", "cat", "ok", "agency", "lv"]].sort_values("t")
+    ["tag", "t", "year", "site", "lat", "lon", "x", "y", "cat", "ok", "agency", "lv", "npay", "nstar"]].sort_values("t")
 out.to_csv("rockets/launches.csv", index=False)
 
 print(len(out), "launches;", (~out.ok).sum(), "failures; last:", L.Launch_Date.iloc[-1])

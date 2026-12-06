@@ -15,6 +15,7 @@ Outputs (`out/`, each as feed-ready `_1080x1350.mp4` and a `_2160x2700.mp4` mast
 | `the_atomic_age` | every power reactor on Earth, 1954–2025, with a stacked chart by region |
 | `the_atomic_age_2035` | the same, continued to 2035 as a scenario (units under construction + announced closures) |
 | `europe_nuclear_age_2035` | Europe's reactors continued to 2035 under the same scenario |
+| `europe_wind_and_solar_2030` | wind and solar continued to 2030 if Europe meets its national targets (illustrative sites) |
 | `liftoff` | every orbital launch attempt since Sputnik, 1957–2026, with launches per year by operator |
 
 `out/stills/` has key frames as PNG. `POST.md` has post copy, reply threads and caveats for each.
@@ -30,6 +31,7 @@ FULL=1 python3 src/basemap.py         # -> data/base_full.npz (for the nuclear v
 VARIANT=all ./make_video.sh           # all | nuclear | nuclear_future | coal | renewables  (needs ffmpeg; ~15 min on 4 cores)
 VARIANT=all python3 src/render.py still 1988 out/stills/all_1988.png
 
+python3 src/prep_future_renewables.py # -> data/plants_renew_future.csv (then VARIANT=renewables_future ./make_video.sh)
 python3 world/prep.py                 # -> world/reactors.csv, data/plants_nuclear_future.csv
 python3 world/basemap.py              # -> world/base.npz (Equal Earth)
 world/make_video.sh                   # -> out/the_atomic_age_*.mp4
@@ -79,3 +81,7 @@ rockets/make_video.sh                 # -> out/liftoff_*.mp4
   codes, sea and air launches are placed at their approximate release point. Categories: SpaceX,
   other US launchers, USSR/Russia, China, Europe (ESA/Arianespace and national launchers, so Kourou
   counts as Europe), rest of world. The final year is partial.
+- **Wind and solar 2030 scenario.** Not a forecast. Each country's mapped wind and solar capacity is
+  grown by the factor the EU's final national plans imply in aggregate for 2024-2030 (wind 231 to
+  450 GW, solar 338 to 670 GW, per Ember). The added farms are synthetic: sizes copied from, and
+  positions jittered around, that country's farms built since 2015. Per-country targets are not used.

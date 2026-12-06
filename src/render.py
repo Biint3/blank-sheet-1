@@ -130,6 +130,26 @@ VARIANTS = {
         ],
         credit="Dot area = capacity · plants ≥ 1 MW; rooftop solar (most of Europe's solar) not shown · "
                "Data: powerplantmatching (PyPSA)"),
+    "renewables_future": dict(
+        out="europe_wind_and_solar_2030", t_end=2030.999, title="Wind and sun, to 2030",
+        subtitle="Every wind and solar farm above 1 MW — and what Europe's own 2030 targets would add",
+        fuels=["wind", "solar"], r_scale=1.3, footer="focus", plants="data/plants_renew_future.csv", base="data/base.npz",
+        noun="sites", ring_min=1e9,
+        keys=[(2000.0, 0.0), (2010.0, 8.0), (2025.999, 28.0), (2030.999, 37.0)],
+        captions=[
+            (2000.3, 2004.5, "wind", "2000: wind power means Denmark and northern Germany"),
+            (2005, 2009.5, "wind", "Spain joins: 20 GW of wind in a decade"),
+            (2010, 2012.8, "solar", "First solar parks: Germany, Italy, Spain, Czechia"),
+            (2013.3, 2017.5, "wind", "Wind moves offshore into the North Sea"),
+            (2018.2, 2021.5, "solar", "Solar gets cheap. Spain takes off again"),
+            (2022, 2024.3, "solar", "Poland, Greece, the Netherlands: solar everywhere"),
+            (2024.7, 2025.99, "wind", "2025: 14 times the wind and solar capacity of 2005"),
+            (2026.2, 2028.2, "solar", "Scenario: Europe hits its national 2030 targets"),
+            (2028.4, 2030.2, "wind", "That means adding in 5 years nearly as much as in the last 25"),
+            (2030.3, 2031, "wind", "2030: wind and solar both double from 2024. New sites are illustrative"),
+        ],
+        credit="Dot area = capacity · plants ≥ 1 MW, no rooftop solar · after 2025: growth implied by EU national plans (wind ×1.95, solar ×1.98 vs 2024), "
+               "illustrative sites · Data: powerplantmatching, Ember"),
 }
 CFG = VARIANTS[os.environ.get("VARIANT", "all")]
 T_END = CFG.get("t_end", 2025.999)
