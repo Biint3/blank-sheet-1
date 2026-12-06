@@ -52,6 +52,14 @@ Every renderer takes two environment variables:
 
 Example: `LAYOUT=wide PACE=3.5 VARIANT=all ./make_video.sh` → `out/europe_switches_on_wide_long_*.mp4`.
 
+- `NARR=narration/<name>.json` fits a long cut to a voiceover: each caption appears as the narrator
+  reaches it, the intro is dropped so the audio starts at 0:00, and the video runs one second past
+  the audio before the outro. `narration/*.txt` are the scripts, `narration/*.json` the paragraph
+  start times (from a transcription of the generated audio).
+
+Narrated example: `LAYOUT=wide PACE=3.5 NARR=narration/europe.json VARIANT=all ./make_video.sh`, then
+add the audio: `ffmpeg -i out/europe_switches_on_wide_long_1920x1080.mp4 -i europe.mp3 -c:v copy -c:a aac -b:a 192k out/europe_narrated.mp4`.
+
 ## Data
 
 | Source | Used for |

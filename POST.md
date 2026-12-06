@@ -176,6 +176,53 @@ Alt text: "Animated world map from 1957 to 2026. Sparks rise from launch sites e
 
 ---
 
+## LinkedIn (16:9, `*_wide_1920x1080.mp4`)
+
+Upload the video natively (no link in the post; put the source in the first comment). LinkedIn
+autoplays muted, which suits these: the captions carry the story.
+
+**Europe switches on**
+> 125 years of Europe's power stations, one dot per plant, in 60 seconds.
+>
+> Three things I did not expect when I mapped it:
+> 1. More than a third of today's hydro was already built by 1960.
+> 2. France switched on 50 reactors in 14 years. Nothing else moved that fast until solar in the 2020s.
+> 3. Wind is now the largest fleet by capacity, but a GW of wind yields about a third of a GW of nuclear over a year.
+>
+> Data: Global Energy Monitor, open. Method and code in the comments.
+
+**Liftoff**
+> Every orbital launch since Sputnik: 7,000+ rockets in 60 seconds.
+>
+> The 1967 record (139 launches) stood for 54 years. In 2025 one company flew 170 times.
+> The chart at the end is the whole story of reusability.
+>
+> Data: Jonathan McDowell's GCAT.
+
+**Wind and sun to 2030 / The atomic age to 2035**: use the copy from sections 9 and 6, and keep the
+word "scenario" in the first line.
+
+## YouTube (narrated long cuts, `*_wide_long_1920x1080.mp4`)
+
+Three videos of about three minutes, cut to an ElevenLabs voiceover (scripts in `narration/`).
+Each caption carries a headline plus a line of historical context.
+
+| Video | Title | Length |
+|---|---|---|
+| Europe | How Europe switched on: 125 years of power plants, mapped | 3:27 |
+| Rockets | Every rocket launch since Sputnik, mapped (1957–2026) | 3:15 |
+| Reactors | The atomic age: every nuclear reactor on Earth, 1954–2035 | 2:45 |
+
+Description template:
+> Every dot is a real power plant / launch / reactor, placed where it stands and switched on in the year it opened.
+> Chapters: paste the caption years from `narration/<name>.json` (starts are in seconds).
+> Data: Global Energy Monitor · IAEA PRIS via GEM · GCAT (J. McDowell). Code: this repository.
+> The 2030/2035 segments are scenarios, not forecasts.
+
+Chapters come straight from the json: `starts` are the timestamps, the caption headline is the title.
+Add 3–5 tags (energy transition, data visualization, nuclear power, spaceflight, map animation) and
+use a late frame (2025) as the thumbnail, since it is the most colourful.
+
 ## Practical notes
 
 - Post video natively. Put the repo/data link in a reply, never in the main post.
