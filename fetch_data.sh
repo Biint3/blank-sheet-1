@@ -7,3 +7,5 @@ curl -sL -o nuc.csv https://raw.githubusercontent.com/cristianst85/GeoNuclearDat
 curl -sL -o wri.csv https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv
 curl -sL -o ne10.zip https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries.zip
 curl -sL -o lakes.zip https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_lakes.zip
+mkdir -p gcat
+curl -fsSL -o gcat/launchlog.tsv https://planet4589.org/space/gcat/tsv/launch/launchlog.tsv

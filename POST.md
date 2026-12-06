@@ -1,7 +1,7 @@
 # Posting kit
 
-Five videos, all 4:5 (1080×1350, fills the mobile feed), 35–45 s, 30 fps.
-Each opens on the finished 2025 picture for 1.6 s, so the autoplay thumbnail is the strongest frame, then rewinds and plays.
+Eight videos, all 4:5 (1080×1350, fills the mobile feed), 35–50 s, 30 fps.
+Each opens on the finished picture for 1.6 s, so the autoplay thumbnail is the strongest frame, then rewinds and plays.
 
 | # | File (`out/…_1080x1350.mp4`) | Scope | Best for |
 |---|---|---|---|
@@ -10,9 +10,13 @@ Each opens on the finished 2025 picture for 1.6 s, so the autoplay thumbnail is 
 | 3 | `europe_nuclear_age` | Europe, reactors only | nuclear X; France vs Germany |
 | 4 | `europe_coal_rise_and_fall` | Europe, coal only | climate X; the UK story |
 | 5 | `europe_wind_and_solar` | Europe, wind + solar, 2000–2025 | renewables X; the most "wow" growth |
+| 6 | `the_atomic_age_2035` | World reactors, 1954–2035 (scenario after 2025) | "what happens next"; the China story |
+| 7 | `europe_nuclear_age_2035` | Europe reactors, 1954–2035 (scenario after 2025) | follow-up to 3 |
+| 8 | `liftoff` | World, every orbital launch, 1957–2026 | space X; a different audience entirely |
 
 Suggested order: 1 first. If it lands, post 2 a few days later as "I did the whole world", then 3–5 as replies/quote-posts
-to whichever argument breaks out under the first one. Don't post all five in one day.
+to whichever argument breaks out under the first one. Don't post everything in one day.
+The 2035 versions (6, 7) work best as the reply to "so what happens next?" under 2 and 3. `liftoff` stands alone.
 
 ---
 
@@ -107,11 +111,58 @@ Thread material:
 - Offshore wind fills in the North Sea after 2013.
 - Rooftop solar is *not* on this map. It is more than half of Europe's solar, so the yellow is an undercount.
 
+## 6 · The atomic age, to 2035 (scenario)
+
+> 421 reactors run today. 56 more are under construction, and half of them are in China.
+>
+> I extended my map of every reactor ever built to 2035. Not one of the 56 is in North America.
+
+Thread material:
+- What the scenario is: every unit under construction today finishes on its announced schedule (or about 6 years after first concrete in China, 8 elsewhere), and only closures that are already announced happen (Spain's phase-out, the UK's AGRs, Beznau). Nothing that is merely planned is drawn.
+- Result: about 457 reactors in 2030 and 462 in 2035, above the 2003 peak of 446.
+- 28 of the 56 are in China: 59 reactors today, 87 by 2035, closing in on the United States' 94 and well past France's 57.
+- Say this before anyone else does: it is an optimistic schedule (nuclear builds usually slip) and a conservative fleet (no new orders, no unannounced closures, and it assumes US licence extensions hold). It is a scenario, not a forecast. The video marks it "SCENARIO" and draws the projected part of the chart faded.
+- Units under construction are drawn as hollow coloured rings until they connect.
+
+## 7 · Europe's nuclear age, to 2035 (scenario)
+
+> Europe has closed 127 reactors. This is what the next ten years look like if everything under construction gets finished, and everything scheduled to close does.
+
+Same assumptions as 6. The picture: Spain closes five of its seven reactors, Britain retires its eight AGR units and gains Hinkley Point C, and most of the new units are at the edges of the map: four in Turkey, four in Egypt, three in Russia.
+
+---
+
+## 8 · Liftoff (rocket launches)
+
+**Post (pick one)**
+
+> In 1967 the world launched 139 rockets to orbit. That record stood for 54 years.
+>
+> Last year SpaceX launched 170 by itself.
+>
+> Every orbital launch since Sputnik, mapped:
+
+> I mapped all 7,450 orbital launches since Sputnik.
+>
+> Watch Kazakhstan and northern Russia for the first 40 seconds. Then watch Florida.
+
+**Reply thread** (`out/stills/liftoff_*.png`)
+
+1. `liftoff_1968.png` — 1957 to 1964: from 3 launches a year to 100. The 1967 total of 139 would not be beaten until 2021.
+2. `liftoff_1983.png` — For twenty years the USSR flew about 93 rockets a year, half of them from Plesetsk, near the Arctic Circle. With 1,688 launches it is still the busiest spaceport in history.
+3. `liftoff_2005.png` — After 1991 Russia's rate falls by two thirds. 2004: 54 launches worldwide, the fewest since 1961.
+4. `liftoff_2017.png` — China passes Russia in 2016 and has stayed ahead in every year since 2018.
+5. `liftoff_2026.png` — 2021: 146. 2023: 221. 2025: 329. SpaceX went from 25 launches in 2020 to 170 in 2025, more than the whole world managed in any year before 2022.
+6. Reliability: 57% of launch attempts in the 1950s failed. In the 2020s, 4%.
+7. Caveats: these are launch attempts aimed at orbit or beyond (failures included, drawn grey; suborbital tests such as early Starship flights excluded). 2026 is a partial year, through 5 December. "Europe" is ESA/Arianespace plus national European launchers, so Kourou in French Guiana is European. "United States (other)" is every US launcher except SpaceX. Data: Jonathan McDowell's General Catalog of Artificial Space Objects (planet4589.org), CC-BY.
+
+Alt text: "Animated world map from 1957 to 2026. Sparks rise from launch sites each time a rocket flies: red from Baikonur and Plesetsk through the Cold War, blue from Florida and California, then yellow across China and a teal burst from Florida and California as SpaceX takes over. A bar chart below counts launches per year, flat near 100 for decades, then tripling after 2020."
+
 ---
 
 ## Practical notes
 
 - Post video natively. Put the repo/data link in a reply, never in the main post.
 - Alt text (flagship): "Animated map of Europe from 1900 to 2025. Dots appear as power plants open, coloured by fuel: blue hydro first in the mountains, red coal on the coalfields, purple nuclear across France in the 1980s, orange gas in the 2000s, then teal wind and yellow solar covering the continent while coal plants turn into grey rings."
-- To stamp your handle bottom-right on every frame: `HANDLE=@yourname VARIANT=all ./make_video.sh` (and `HANDLE=@yourname world/make_video.sh`).
+- To stamp your handle bottom-right on every frame: `HANDLE=@yourname VARIANT=all ./make_video.sh` (likewise `world/make_video.sh`, `FUTURE=1 world/make_video.sh` and `rockets/make_video.sh`).
 - The numbers above come from the mapped dataset, not official statistics. They match official totals closely for coal, nuclear, wind and hydro; solar is lower because rooftop is excluded.

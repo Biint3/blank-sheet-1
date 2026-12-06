@@ -13,6 +13,9 @@ Outputs (`out/`, each as feed-ready `_1080x1350.mp4` and a `_2160x2700.mp4` mast
 | `europe_coal_rise_and_fall` | coal only, 1950–2025 |
 | `europe_wind_and_solar` | wind and solar farms, 2000–2025 |
 | `the_atomic_age` | every power reactor on Earth, 1954–2025, with a stacked chart by region |
+| `the_atomic_age_2035` | the same, continued to 2035 as a scenario (units under construction + announced closures) |
+| `europe_nuclear_age_2035` | Europe's reactors continued to 2035 under the same scenario |
+| `liftoff` | every orbital launch attempt since Sputnik, 1957–2026, with launches per year by operator |
 
 `out/stills/` has key frames as PNG. `POST.md` has post copy, reply threads and caveats for each.
 
@@ -24,12 +27,16 @@ pip install numpy pandas scipy pillow pyproj pyshp requests
 python3 src/prep_data.py              # -> data/plants.csv, data/plants_nuclear.csv
 python3 src/basemap.py                # -> data/base.npz (shaded relief, EPSG:3035)
 FULL=1 python3 src/basemap.py         # -> data/base_full.npz (for the nuclear variant)
-VARIANT=all ./make_video.sh           # all | nuclear | coal | renewables  (needs ffmpeg; ~15 min on 4 cores)
+VARIANT=all ./make_video.sh           # all | nuclear | nuclear_future | coal | renewables  (needs ffmpeg; ~15 min on 4 cores)
 VARIANT=all python3 src/render.py still 1988 out/stills/all_1988.png
 
-python3 world/prep.py                 # -> world/reactors.csv
+python3 world/prep.py                 # -> world/reactors.csv, data/plants_nuclear_future.csv
 python3 world/basemap.py              # -> world/base.npz (Equal Earth)
 world/make_video.sh                   # -> out/the_atomic_age_*.mp4
+FUTURE=1 world/make_video.sh          # -> out/the_atomic_age_2035_*.mp4
+
+python3 rockets/prep.py               # -> rockets/launches.csv (needs world/base.npz for the map)
+rockets/make_video.sh                 # -> out/liftoff_*.mp4
 ```
 
 ## Data
@@ -39,6 +46,7 @@ world/make_video.sh                   # -> out/the_atomic_age_*.mp4
 | [powerplantmatching](https://github.com/PyPSA/powerplantmatching) (PyPSA, CC BY 4.0) | all plants except nuclear |
 | [GeoNuclearData](https://github.com/cristianst85/GeoNuclearData) (from IAEA PRIS / WNA) | reactors, with real grid dates |
 | [WRI Global Power Plant Database](https://github.com/wri/global-power-plant-database) | Iceland; recovering missing hydro dates |
+| [GCAT](https://planet4589.org/space/gcat/) launch log (Jonathan McDowell, CC BY) | rocket launches |
 | Natural Earth 10m, AWS Terrain Tiles | borders, lakes, relief |
 
 ## What was cleaned, and what to be honest about
@@ -62,3 +70,12 @@ world/make_video.sh                   # -> out/the_atomic_age_*.mp4
 - **World reactors.** Grid connections and shutdowns after the source's last update (2024) were
   added by hand through 2025; a late-2025 connection may be missing. Japan's reactors idled after
   Fukushima are drawn faint and not counted while offline, although IAEA statistics keep them "operable".
+- **2035 scenario.** Not a forecast. Units under construction connect on their announced date, or
+  6 years (China) / 8 years (elsewhere) after construction start; ten construction starts newer than
+  the dataset were added by hand. Only announced closures are applied (Spain, UK AGRs, Beznau).
+  Planned-but-unstarted reactors and unannounced retirements are left out, and builds usually slip.
+- **Rocket launches.** One event per launch attempt aimed at orbit or beyond, failures included
+  (drawn grey); suborbital flights are excluded. Launch sites were mapped by hand from GCAT site
+  codes, sea and air launches are placed at their approximate release point. Categories: SpaceX,
+  other US launchers, USSR/Russia, China, Europe (ESA/Arianespace and national launchers, so Kourou
+  counts as Europe), rest of world. The final year is partial.

@@ -29,8 +29,11 @@ RGB8 = {k: tuple(int(c * 255) for c in v) for k, v in RGB.items()}
 INK, INK2, INK3 = (236, 232, 226), (168, 163, 156), (112, 108, 103)
 BG = np.array([0.030, 0.038, 0.054], np.float32)
 
-T0, T_END = 1954.0, 2025.999
-KEYS = [(T0, 0.0), (1966.0, 3.5), (1990.0, 18.5), (2010.0, 24.5), (T_END, 34.5)]
+FUT = os.environ.get("FUTURE") == "1"           # FUTURE=1: continue to 2035 with the "already decided" scenario
+T0, T_NOW = 1954.0, 2025.999
+T_END = 2035.999 if FUT else T_NOW
+XMAX = 2036 if FUT else 2026
+KEYS = [(T0, 0.0), (1966.0, 3.5), (1990.0, 18.5), (2010.0, 24.5), (T_NOW, 34.5)] + ([(T_END, 43.5)] if FUT else [])
 INTRO, XFADE, HOLD0 = int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS)
 RUN, OUTRO = int(KEYS[-1][1] * FPS), int(4.5 * FPS)
 RUN0 = INTRO + XFADE + HOLD0
@@ -52,12 +55,19 @@ CAPTIONS = [
     (2011.15, 2014.5, "ea", "March 2011: Fukushima. Japan idles every reactor it has"),
     (2015, 2019.5, "cn", "China connects {cn} reactors in 15 years"),
     (2020, 2023.2, "we", "Europe closes more than it opens. Germany exits in 2023"),
-    (2023.6, 2026, "cn", "2025: about as many reactors as in 1990. Half of those built since 2010 are Chinese"),
+    (2023.6, 2025.99, "cn", "2025: about as many reactors as in 1990. Half of those built since 2010 are Chinese"),
+    (2026.3, 2029.2, "cn", "Scenario: everything now under construction gets finished"),
+    (2029.6, 2032.4, "cn", "{nf} reactors are being built. Half are in China, none in North America"),
+    (2032.8, 2036, "cn", "2035: {n35} reactors, more than the world has ever run"),
 ]
 EVENTS = [(1979.24, "Three Mile Island", "rs", -5), (1986.32, "Chernobyl", "ls", 5), (2011.19, "Fukushima", "ms", 0)]
 
 # ------------------------------------------------------------------ data
 d = pd.read_csv("world/reactors.csv")
+if not FUT:
+    d = d[~d.future].reset_index(drop=True)
+    d.loc[d.t_out > T_END, "t_out"] = np.nan
+N_HIST = int((~d.future).sum())
 px = (X1 - X0) / W
 t_in = d.t_in.values
 t_out = d.t_out.fillna(1e9).values
@@ -82,17 +92,21 @@ iy = np.round((Y1 - d.y.values) / px + rad * np.sin(ang)).astype(int) + PAD
 fb = np.where(t_in < T0, -1e6, frame_of(np.clip(t_in, T0, T_END)))
 fd = np.where(t_out > 1e8, 1e12, frame_of(np.clip(t_out, T0, T_END)))
 fi0 = np.where(idle0 > 1e8, 1e12, frame_of(np.clip(idle0, T0, T_END)))
-fi1 = np.where(idle1 > 3000, 1e12, frame_of(np.clip(idle1, T0, T_END)))
+fi1 = np.where(idle1 > T_END, 1e12, frame_of(np.clip(idle1, T0, T_END)))
+future = d.future.values
+fc = frame_of(np.clip(d.t_con.fillna(1e9).values, T0, T_END))     # construction start (used for future units)
 
 # monthly series of reactors in operation, per region
-TS_T = np.arange(T0, 2026.001, 1 / 12)
+TS_T = np.arange(T0, XMAX + 0.001, 1 / 12)
 TS = np.zeros((len(REG), len(TS_T)))
 for k, t in enumerate(TS_T):
     on = (t_in <= t) & (t_out > t) & ~((idle0 <= t) & (idle1 > t))
     TS[:, k] = np.bincount(reg[on], minlength=len(REG))
 STACK = np.cumsum(TS, axis=0)
 N80 = int(((t_in >= 1980) & (t_in < 1990)).sum())
-NCN = int(((d.region == "cn") & (t_in >= 2010)).sum())
+NCN = int(((d.region == "cn") & (t_in >= 2010) & ~future).sum())
+NF = int(future.sum())
+N35 = int(STACK[-1, -1])
 
 
 def make_sprite(r, kind="dot"):
@@ -137,6 +151,11 @@ def map_image(rf):
     fl = 0.5 * (1 - u) ** 2 * np.clip(u * 6, 0, 1) * (rf >= fb)
     fl += 0.45 * np.clip((rf - fi1) / 6, 0, 1) * np.clip(1 - (rf - fi1) / 24, 0, 1) ** 2      # restart flash
     alive = rf >= fb
+    # reactors under construction: a faint coloured ring until they connect
+    build = future & (rf >= fc) & ~alive
+    for i in range(len(REG)):
+        idx = np.nonzero(build & (reg == i))[0]
+        stamp(lay[i], idx, RING, np.clip((rf - fc[idx]) / 12, 0, 1) * 0.55)
     for i in range(len(REG)):
         idx = np.nonzero(alive & (reg == i))[0]
         stamp(lay[i], idx, SPR, wgt[idx])
@@ -173,11 +192,11 @@ F_AX, F_BIG, F_NUM = font("Inter-Regular", 12), font("InterDisplay-SemiBold", 54
 P = lambda v: int(round(v * S))
 
 CX0, CX1, CY0, CY1 = 40, 868, 760, 1268          # chart plot box (1080 units)
-YMAX = 480
+YMAX = 500 if os.environ.get('FUTURE') == '1' else 480
 
 
 def cx(t):
-    return CX0 + (t - T0) / (2026 - T0) * (CX1 - CX0)
+    return CX0 + (t - T0) / (XMAX - T0) * (CX1 - CX0)
 
 
 def cy(v):
@@ -188,9 +207,9 @@ def overlay(year):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
     dr.text((P(40), P(34)), "The atomic age", font=F_TITLE, fill=INK)
-    dr.text((P(41), P(88)), f"All {len(d)} nuclear power reactors ever connected to a grid, from first power to shutdown",
+    dr.text((P(41), P(88)), (f"All {N_HIST} nuclear power reactors ever connected to a grid, and the {NF} now being built" if FUT else f"All {N_HIST} nuclear power reactors ever connected to a grid, from first power to shutdown"),
             font=F_SUB, fill=INK2)
-    dr.text((P(1042), P(20)), str(int(min(year, 2025))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
+    dr.text((P(1042), P(20)), str(int(min(year, int(T_END)))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     for y0, y1, r, txt in CAPTIONS:
         if y0 <= year <= y1:
             fn, f0, f1 = frame_of(year), frame_of(y0), frame_of(y1)
@@ -199,7 +218,7 @@ def overlay(year):
                 a = 1
             x, y = P(41), P(124)
             dr.rounded_rectangle((x, y + P(3), x + P(4), y + P(22)), radius=P(2), fill=RGB8[r] + (int(255 * a),))
-            dr.text((x + P(13), y), txt.format(n80=N80, cn=NCN), font=F_CAP, fill=INK + (int(255 * a),))
+            dr.text((x + P(13), y), txt.format(n80=N80, cn=NCN, nf=NF, n35=N35), font=F_CAP, fill=INK + (int(255 * a),))
     # ---------------- chart
     k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
     total = int(STACK[-1, k])
@@ -211,7 +230,7 @@ def overlay(year):
         dr.line((P(CX0), P(cy(gv)), P(CX1), P(cy(gv))), fill=(255, 255, 255, 22), width=max(1, P(0.5)))
         dr.text((P(CX0), P(cy(gv) - 3)), str(gv), font=F_AX, fill=INK3, anchor="ls")
     dr.line((P(CX0), P(CY1), P(CX1), P(CY1)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
-    for yt in range(1960, 2026, 10):
+    for yt in range(1960, XMAX, 10):
         dr.line((P(cx(yt)), P(CY1), P(cx(yt)), P(CY1 + 5)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
         dr.text((P(cx(yt)), P(CY1 + 9)), str(yt), font=F_AX, fill=INK3, anchor="ma")
     xs = [cx(t) * S for t in TS_T[:k + 1]]
@@ -224,6 +243,17 @@ def overlay(year):
             dr.polygon(top + bot[::-1], fill=RGB8[r] + (150,))
             dr.line(top, fill=RGB8[r] + (255,), width=P(1.4), joint="curve")
             lower = upper
+    if FUT and year > T_NOW:
+        # the projected part of the chart is veiled, with a marker at "today"
+        veil = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(veil).rectangle((P(cx(2026)), P(CY0 + 24), P(cx(min(year, T_END))) + P(2), P(CY1) - 1), fill=(8, 10, 14, 105))
+        im.alpha_composite(veil)
+        dr = ImageDraw.Draw(im)
+        xe = P(cx(2026))
+        dr.line((xe, P(CY0 + 22), xe, P(CY1)), fill=(255, 255, 255, 150), width=max(1, P(0.8)))
+        dr.text((xe + P(5), P(CY0 + 16)), "scenario", font=F_AX, fill=INK2, anchor="ls")
+        dr.rounded_rectangle((P(946), P(124), P(1040), P(148)), radius=P(4), outline=RGB8["cn"] + (255,), width=max(1, P(1)))
+        dr.text((P(993), P(136.5)), "SCENARIO", font=F_AX, fill=RGB8["cn"] + (255,), anchor="mm")
     for te, lab, anc, dx in EVENTS:
         if year >= te:
             a = int(255 * min(1, (frame_of(year) - frame_of(te)) / 10))
@@ -248,8 +278,11 @@ def overlay(year):
         dr.ellipse((P(lx), P(ys[i] - 4.5), P(lx + 9), P(ys[i] + 4.5)), fill=RGB8[r] + (a,))
         dr.text((P(lx + 15), P(ys[i] - 8)), f"{int(TS[i, k])}", font=F_NUM, fill=INK + (a,), anchor="lm", features=["tnum"])
         dr.text((P(lx + 15), P(ys[i] + 9)), NAME[r], font=F_AX, fill=INK2 + (a,), anchor="lm")
-    dr.text((P(40), P(1334)), "Reactors counted while able to operate; Japan's idled units are not counted while offline · "
-            "Data: IAEA PRIS / WNA via GeoNuclearData, updated by hand through 2025", font=F_TINY, fill=INK3)
+    credit = ("Japan's idled units are not counted while offline · Data: IAEA PRIS / WNA via GeoNuclearData, updated by hand · "
+              "Scenario: units under construction finish on schedule; only announced closures happen" if FUT else
+              "Reactors counted while able to operate; Japan's idled units are not counted while offline · "
+              "Data: IAEA PRIS / WNA via GeoNuclearData, updated by hand through 2025")
+    dr.text((P(40), P(1334)), credit, font=F_TINY, fill=INK3)
     if HANDLE:
         dr.text((P(1040), P(1334)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
     return im
@@ -289,8 +322,8 @@ if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "still":
         y = float(sys.argv[2])
-        frame(float(frame_of(y)) + (10_000 if y >= 2025.9 else 0), y).save(sys.argv[3])
+        frame(float(frame_of(y)) + (10_000 if y >= T_END - 0.1 else 0), y).save(sys.argv[3])
     elif mode == "range":
         render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     else:
-        print(N_FRAMES, "the_atomic_age", W, H)
+        print(N_FRAMES, "the_atomic_age_2035" if FUT else "the_atomic_age", W, H)

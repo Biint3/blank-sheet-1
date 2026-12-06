@@ -72,6 +72,29 @@ VARIANTS = {
         ],
         credit="Dot area = capacity · rings = closed reactors · commercial power reactors, by first-operation and shutdown date · "
                "Data: IAEA PRIS / WNA via GeoNuclearData"),
+    "nuclear_future": dict(
+        out="europe_nuclear_age_2035", t_end=2035.999, title="Europe's nuclear age",
+        subtitle="Every power reactor, from first power to shutdown — and what is already decided for 2035",
+        fuels=["nuclear"], r_scale=2.1, footer="focus", plants="data/plants_nuclear_future.csv", base="data/base_full.npz",
+        noun="reactors", ring_min=0,
+        keys=[(1954.0, 0.0), (1970.0, 4.0), (1977.0, 7.0), (1991.0, 16.0), (2010.0, 22.0), (2025.999, 31.0), (2035.999, 39.0)],
+        captions=[
+            (1954.5, 1958.5, "nuclear", "1954: Obninsk, USSR. 1956: Calder Hall, UK"),
+            (1962, 1972, "nuclear", "Britain builds first, with small gas-cooled reactors"),
+            (1977.5, 1985.8, "nuclear", "France: {fr} reactors in 14 years"),
+            (1986.2, 1988.5, "nuclear", "April 1986: Chernobyl"),
+            (1989.5, 1999, "nuclear", "1990: the reactor count peaks. Building almost stops"),
+            (2001, 2010.5, "nuclear", "Since 1990, closures outnumber openings almost 3 to 1"),
+            (2011.1, 2013.5, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
+            (2019.5, 2022.9, "nuclear", "22 closed since 2020. 6 opened"),
+            (2023.2, 2024.6, "nuclear", "April 2023: Germany switches off its last three"),
+            (2025.0, 2025.99, "nuclear", "2025: France runs more than a third of Europe's reactors"),
+            (2026.3, 2028.0, "nuclear", "Scenario: units under construction finish, announced closures happen"),
+            (2028.1, 2030.9, "nuclear", "Britain retires its last gas-cooled reactors. Spain starts its phase-out"),
+            (2031.2, 2036, "nuclear", "2035: fewer reactors in Europe, while the world total hits a record"),
+        ],
+        credit="Dot area = capacity · rings = closed reactors · "
+               "Scenario after 2025: units under construction finish, only announced closures · Data: IAEA PRIS / WNA via GeoNuclearData"),
     "coal": dict(
         out="europe_coal_rise_and_fall", title="The rise and fall of coal",
         subtitle="Europe's coal power plants, by the year they opened — and closed",
@@ -109,6 +132,8 @@ VARIANTS = {
                "Data: powerplantmatching (PyPSA)"),
 }
 CFG = VARIANTS[os.environ.get("VARIANT", "all")]
+T_END = CFG.get("t_end", 2025.999)
+X_END = int(T_END) + 1
 SHOW = CFG["fuels"]
 
 # ------------------------------------------------------------------ timeline
@@ -140,7 +165,7 @@ d = pd.read_csv(CFG["plants"])
 d = d[d.fuel.isin(SHOW)]
 d["px"] = (d.x - X0) / (X1 - X0) * W
 d["py"] = (Y1 - d.y) / (Y1 - Y0) * H
-d = d[(d.px > -20) & (d.px < W + 20) & (d.py > -20) & (d.py < H + 20)].reset_index(drop=True)
+d = d[(d.px > -20) & (d.px < W + 20) & (d.py > -20) & (d.py < 1228 * S)].reset_index(drop=True)   # nothing under the footer
 t_in = d.t_in.values
 t_out = np.where(np.isnan(d.t_out.values), 1e9, d.t_out.values)
 cap = d.cap.values
@@ -153,7 +178,7 @@ ix = np.round(d.px.values).astype(int) + PAD
 iy = np.round(d.py.values).astype(int) + PAD
 
 # capacity time series for the scoreboard (GW)
-TS_T = np.arange(T0, 2026.001, 1 / 12)
+TS_T = np.arange(T0, X_END + 0.001, 1 / 12)
 TS_N = np.zeros((len(FUELS), len(TS_T)))   # operating count
 TS_C = np.zeros((len(FUELS), len(TS_T)))   # cumulative closed count
 TS = np.zeros((len(FUELS), len(TS_T)))
@@ -299,7 +324,7 @@ def footer_focus(dr, year):
         x += 158
     # chart
     cx0, cx1, cy0, cy1 = 540, 1040, 1232, 1300
-    span = 2026 - T0
+    span = X_END - T0
     dr.line((P(cx0), P(cy1), P(cx1), P(cy1)), fill=(255, 255, 255, 46), width=max(1, P(0.6)))
     ymax = max(TS[i].max() for i in idx)
     for i, f in zip(idx, SHOW):
@@ -312,11 +337,17 @@ def footer_focus(dr, year):
             dr.line(pts, fill=col + (255,), width=P(1.8), joint="curve")
             dr.ellipse((pts[-1][0] - P(3), pts[-1][1] - P(3), pts[-1][0] + P(3), pts[-1][1] + P(3)), fill=col + (255,))
     y0t = int(math.ceil(T0 / 10) * 10)
-    for yt in range(y0t, 2026, 10 if span < 60 else 20):
+    for yt in range(y0t, X_END, 10 if span < 60 else 20):
         xt = cx0 + (yt - T0) / span * (cx1 - cx0)
         dr.line((P(xt), P(cy1), P(xt), P(cy1 + 4)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
         dr.text((P(xt), P(cy1 + 7)), str(yt), font=F_TINY, fill=INK3, anchor="ma")
     dr.text((P(cx0), P(cy0 - 2)), f"capacity, GW (peak {ymax:.0f})", font=F_TINY, fill=INK3, anchor="ls")
+    if T_END > 2026 and year > 2026:
+        xn = cx0 + (2026 - T0) / span * (cx1 - cx0)
+        dr.line((P(xn), P(cy0), P(xn), P(cy1)), fill=(255, 255, 255, 150), width=max(1, P(0.8)))
+        dr.text((P(xn + 4), P(cy0 + 9)), "scenario", font=F_TINY, fill=INK2, anchor="ls")
+        dr.rounded_rectangle((P(946), P(124), P(1040), P(148)), radius=P(4), outline=(255, 240, 90, 255), width=max(1, P(1)))
+        dr.text((P(993), P(136.5)), "SCENARIO", font=F_UNIT, fill=(255, 240, 90, 255), anchor="mm")
 
 
 def overlay(year, cap_alpha_override=None):
@@ -326,7 +357,7 @@ def overlay(year, cap_alpha_override=None):
     # --- header
     dr.text((P(40), P(34)), CFG["title"], font=F_TITLE, fill=INK)
     dr.text((P(41), P(88)), CFG["subtitle"].format(n=N_PLANTS), font=F_SUB, fill=INK2)
-    ytxt = str(int(min(year, 2025)))
+    ytxt = str(int(min(year, int(T_END))))
     dr.text((P(1042), P(20)), ytxt, font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     # --- caption (one line, fades)
     for y0, y1, fu, txt in CAPTIONS:
@@ -473,7 +504,7 @@ if __name__ == "__main__":
     if mode == "still":
         year = float(sys.argv[2])
         st = State()
-        rf = float(frame_of(year)) + (10_000 if year >= 2025.9 else 0)
+        rf = float(frame_of(year)) + (10_000 if year >= T_END - 0.1 else 0)
         compose(to_u8(st.image(rf)), year).save(sys.argv[3])
     elif mode == "range":
         render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
