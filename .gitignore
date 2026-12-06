@@ -1,0 +1,4 @@
+data/raw/
+data/base.npz
+data/base_preview.png
+__pycache__/

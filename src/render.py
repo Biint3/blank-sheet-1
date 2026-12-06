@@ -1,0 +1,352 @@
+"""Render the animation frames and pipe them to ffmpeg.
+
+  python3 src/render.py still 2025 out.png      # one frame at a given (fractional) year
+  python3 src/render.py video out.mp4 [nproc]   # full animation
+"""
+import os, sys, subprocess, math
+import numpy as np
+import pandas as pd
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage as ndi
+
+sys.path.insert(0, os.path.dirname(__file__))
+from frame import W, H, X0, X1, Y0, Y1
+
+S = W / 1080                      # layout is specified in 1080x1350 units
+FPS = 30
+PAD = 96
+HANDLE = os.environ.get("HANDLE", "")
+
+FUELS = ["hydro", "coal", "gas", "nuclear", "wind", "solar", "bio"]
+LABEL = {"hydro": "Hydro", "coal": "Coal", "gas": "Gas & oil", "nuclear": "Nuclear",
+         "wind": "Wind", "solar": "Solar", "bio": "Bio & other"}
+HEX = {"hydro": "#3F7BFF", "coal": "#FF3B5C", "gas": "#FF9433", "nuclear": "#B98CFF",
+       "wind": "#19E0C0", "solar": "#FFF05A", "bio": "#BDB5AA"}
+RGB = {k: np.array([int(v[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255 for k, v in HEX.items()}
+DRAW_ORDER = ["bio", "hydro", "gas", "coal", "nuclear", "solar", "wind"]
+GAIN = {"hydro": 1.25, "coal": 1.15, "gas": 1.0, "nuclear": 1.25, "wind": 1.0, "solar": 0.95, "bio": 0.7}
+
+INK = (236, 232, 226)
+INK2 = (168, 163, 156)
+INK3 = (112, 108, 103)
+
+# ------------------------------------------------------------------ timeline
+T_END = 2025.999
+# (year, seconds since start of the run)
+KEYS = [(1900.0, 0.0), (1950.0, 4.0), (1975.0, 10.5), (2000.0, 19.0), (T_END, 34.0)]
+INTRO = int(1.6 * FPS)            # final picture shown first (the thumbnail), then rewind
+XFADE = int(0.7 * FPS)
+HOLD0 = int(0.5 * FPS)
+RUN = int(KEYS[-1][1] * FPS)
+OUTRO = int(4.5 * FPS)
+N_FRAMES = INTRO + XFADE + HOLD0 + RUN + OUTRO
+RUN0 = INTRO + XFADE + HOLD0
+B_FR, D_FR = 16, 26               # birth / death animation length in frames
+_ky = np.array([k[0] for k in KEYS]); _kf = np.array([k[1] * FPS for k in KEYS])
+
+
+def year_at(run_frame):
+    return float(np.interp(run_frame, _kf, _ky))
+
+
+def frame_of(year):
+    return np.interp(year, _ky, _kf)
+
+
+CAPTIONS = [  # (year from, year to, fuel, text)
+    (1903, 1938, "hydro", "First came water: the Alps and Scandinavia"),
+    (1952, 1972, "coal", "Then coal, built on top of the coalfields"),
+    (1977.5, 1990.5, "nuclear", "France switches on {fr} reactors in 14 years"),
+    (1992, 2005.5, "gas", "The dash for gas"),
+    (2006.5, 2010.8, "wind", "Wind takes off: Germany, Spain, Denmark"),
+    (2011.1, 2012.6, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
+    (2013.5, 2018.5, "wind", "Wind moves offshore into the North Sea"),
+    (2019.2, 2022.4, "solar", "Solar farms spread from the south"),
+    (2022.7, 2024.75, "coal", "Coal fleet halved since 2010. UK shut its last plant in 2024"),
+    (2025.0, 2026, "wind", "2025: wind is now Europe's largest fleet by capacity"),
+]
+
+# ------------------------------------------------------------------ data
+d = pd.read_csv("data/plants.csv")
+d["px"] = (d.x - X0) / (X1 - X0) * W
+d["py"] = (Y1 - d.y) / (Y1 - Y0) * H
+d = d[(d.px > -20) & (d.px < W + 20) & (d.py > -20) & (d.py < H + 20)].reset_index(drop=True)
+t_in = d.t_in.values
+t_out = np.where(np.isnan(d.t_out.values), 1e9, d.t_out.values)
+cap = d.cap.values
+fuel_idx = d.fuel.map({f: i for i, f in enumerate(FUELS)}).values
+fb = frame_of(np.clip(t_in, 1900, T_END))          # birth frame (run-relative, float)
+fb = np.where(t_in < 1900, -1e6, fb)
+fd = np.where(t_out > 1e8, 1e12, frame_of(np.clip(t_out, 1900, T_END)))
+ix = np.round(d.px.values).astype(int) + PAD
+iy = np.round(d.py.values).astype(int) + PAD
+
+# capacity time series for the scoreboard (GW)
+TS_T = np.arange(1900, 2026.001, 1 / 12)
+TS = np.zeros((len(FUELS), len(TS_T)))
+for i in range(len(FUELS)):
+    m = fuel_idx == i
+    a = np.searchsorted(np.sort(t_in[m]), TS_T, side="right")
+    cin = np.concatenate([[0], np.cumsum(cap[m][np.argsort(t_in[m])])])[a]
+    b = np.searchsorted(np.sort(t_out[m]), TS_T, side="right")
+    cout = np.concatenate([[0], np.cumsum(cap[m][np.argsort(t_out[m])])])[b]
+    TS[i] = (cin - cout) / 1e3
+TS_MAX = TS.max()
+_fr = d[(d.fuel == "nuclear") & (d.country == "France") & (d.t_in >= 1977) & (d.t_in < 1991)]
+FR_N = len(_fr)
+
+# ------------------------------------------------------------------ sprites
+R_K = 0.128 * S           # px radius per sqrt(MW) at render scale (W=2160 -> 0.29)
+R_MIN = 0.95
+NCLS = 30
+R_CLS = np.geomspace(R_MIN, 46 * S / 2, NCLS)
+r_true = R_K * np.sqrt(cap)
+cls = np.clip(np.searchsorted(R_CLS, r_true), 0, NCLS - 1)
+amp = np.clip((r_true / R_MIN) ** 2, 0.16, 1.0)
+
+
+def make_sprite(r, kind="dot"):
+    halo_s = 1.5 * r + 1.2
+    half = int(math.ceil(max(r + 2, 3.2 * halo_s if kind == "dot" else r + 4)))
+    yy, xx = np.mgrid[-half:half + 1, -half:half + 1]
+    dd = np.hypot(xx, yy)
+    if kind == "ring":
+        w = max(1.3, 0.14 * r)
+        return np.exp(-((dd - r) / w) ** 2).astype(np.float32)
+    if r < 1.6:
+        core = np.exp(-dd ** 2 / (2 * (r * 0.8) ** 2))
+    else:
+        core = np.clip((r + 0.6 - dd) / 1.2, 0, 1)
+    return (1.25 * core + 0.13 * min(1.0, r / 4) * np.exp(-dd ** 2 / (2 * halo_s ** 2))).astype(np.float32)
+
+
+SPR = [make_sprite(r) for r in R_CLS]
+RING = [make_sprite(r, "ring") for r in R_CLS]
+FLASH = [make_sprite(r * 2.0) for r in R_CLS]
+
+
+def stamp(layer, idxs, sprites, weights):
+    for j, wgt in zip(idxs, weights):
+        s = sprites[cls[j]]
+        h = s.shape[0] // 2
+        y, x = iy[j], ix[j]
+        if y - h < 0 or x - h < 0 or y + h + 1 > layer.shape[0] or x + h + 1 > layer.shape[1]:
+            continue
+        layer[y - h:y + h + 1, x - h:x + h + 1] += s * wgt
+
+
+# ------------------------------------------------------------------ base + text
+base = np.load("data/base.npz")["rgb"]
+# scrims for header / footer
+yy = np.arange(H)[:, None] / S
+top = np.clip(1 - (yy - 60) / 110, 0, 1) ** 1.5 * 0.55
+bot = np.clip((yy - 1205) / 60, 0, 1) ** 1.3 * 0.92
+BG = np.array([0.030, 0.038, 0.054], np.float32)
+base = base * (1 - top[..., None]) + BG * top[..., None]
+base = base * (1 - bot[..., None]) + BG * bot[..., None]
+base = base.astype(np.float32)
+
+FD = "/usr/share/fonts/opentype/inter/"
+
+
+def font(name, size):
+    return ImageFont.truetype(FD + name + ".otf", int(round(size * S)))
+
+
+F_TITLE = font("InterDisplay-Bold", 43)
+F_SUB = font("Inter-Regular", 17.5)
+F_YEAR = font("InterDisplay-ExtraBold", 92)
+F_CAP = font("Inter-Medium", 19)
+F_LAB = font("Inter-Medium", 14.5)
+F_NUM = font("InterDisplay-SemiBold", 25)
+F_UNIT = font("Inter-Regular", 13)
+F_TINY = font("Inter-Regular", 10.5)
+N_PLANTS = int(round(len(d) / 1000) * 1000)
+
+
+def P(v):
+    return int(round(v * S))
+
+
+def overlay(year, cap_alpha_override=None):
+    """Transparent RGBA text layer for a given data year."""
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    # --- header
+    dr.text((P(40), P(34)), "Europe switches on", font=F_TITLE, fill=INK)
+    dr.text((P(41), P(88)), f"{N_PLANTS:,} power plants, by the year they opened — and closed",
+            font=F_SUB, fill=INK2)
+    ytxt = str(int(min(year, 2025)))
+    dr.text((P(1042), P(20)), ytxt, font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
+    # --- caption (one line, fades)
+    for y0, y1, fu, txt in CAPTIONS:
+        if y0 <= year <= y1:
+            fr_now, fr0, fr1 = frame_of(year), frame_of(y0), frame_of(y1)
+            a = min(1, (fr_now - fr0) / 12, (fr1 - fr_now) / 12)
+            if year >= T_END - 0.01:
+                a = 1
+            a = max(0, a)
+            txt = txt.format(fr=FR_N)
+            x, y = P(41), P(124)
+            dr.rounded_rectangle((x, y + P(3), x + P(4), y + P(22)), radius=P(2), fill=tuple(int(c * 255) for c in RGB[fu]) + (int(255 * a),))
+            dr.text((x + P(13), y), txt, font=F_CAP, fill=INK + (int(255 * a),))
+    # --- scoreboard
+    k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
+    colw = (1080 - 2 * 40) / len(FUELS)
+    sp_h, sp_top = 40, 1228
+    for i, f in enumerate(FUELS):
+        x0 = 40 + i * colw
+        sw = colw - 18
+        col = tuple(int(c * 255) for c in RGB[f])
+        # sparkline: capacity so far, shared y-scale across fuels
+        xs = x0 + (TS_T[:k + 1] - 1900) / 126 * sw
+        ys = sp_top + sp_h - TS[i, :k + 1] / TS_MAX * sp_h
+        dr.line((P(x0), P(sp_top + sp_h), P(x0 + sw), P(sp_top + sp_h)), fill=(255, 255, 255, 38), width=max(1, P(0.6)))
+        if k > 0:
+            poly = [(P(x0), P(sp_top + sp_h))] + [(x * S, y * S) for x, y in zip(xs, ys)] + [(xs[-1] * S, P(sp_top + sp_h))]
+            dr.polygon(poly, fill=col + (70,))
+            dr.line([(x * S, y * S) for x, y in zip(xs, ys)], fill=col + (255,), width=P(1.6), joint="curve")
+            dr.ellipse((xs[-1] * S - P(2.6), ys[-1] * S - P(2.6), xs[-1] * S + P(2.6), ys[-1] * S + P(2.6)), fill=col + (255,))
+        dr.ellipse((P(x0), P(1282), P(x0 + 9), P(1291)), fill=col + (255,))
+        dr.text((P(x0 + 15), P(1286.5)), LABEL[f], font=F_LAB, fill=INK2, anchor="lm")
+        num = f"{TS[i, k]:.0f}"
+        dr.text((P(x0), P(1297)), num, font=F_NUM, fill=INK, features=["tnum"])
+        wnum = dr.textlength(num, font=F_NUM, features=["tnum"])
+        dr.text((P(x0) + wnum + P(4), P(1308)), "GW", font=F_UNIT, fill=INK3)
+    credit = ("Dot area = capacity · rings = closed plants · plants ≥ 1 MW, rooftop solar and long-gone early plants not shown · "
+              "Data: powerplantmatching (PyPSA), IAEA PRIS, WRI")
+    dr.text((P(40), P(1334)), credit, font=F_TINY, fill=INK3)
+    if HANDLE:
+        dr.text((P(1040), P(1334)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
+    return im
+
+
+# ------------------------------------------------------------------ frame synthesis
+class State:
+    def __init__(self):
+        self.steady = np.zeros((len(FUELS), H + 2 * PAD, W + 2 * PAD), np.float32)
+        self.ghost = np.zeros((H + 2 * PAD, W + 2 * PAD), np.float32)
+        self.is_steady = np.zeros(len(d), bool)
+        self.is_ghost = np.zeros(len(d), bool)
+
+    def advance(self, rf):
+        """Bring cached layers to run-frame rf (float); return dynamic layers."""
+        born = rf >= fb + B_FR
+        dying = rf >= fd
+        dead = rf >= fd + D_FR
+        want_steady = born & ~dying
+        for i in range(len(FUELS)):
+            m = fuel_idx == i
+            add = np.nonzero(want_steady & ~self.is_steady & m)[0]
+            rem = np.nonzero(~want_steady & self.is_steady & m)[0]
+            stamp(self.steady[i], add, SPR, amp[add])
+            stamp(self.steady[i], rem, SPR, -amp[rem])
+        self.is_steady = want_steady
+        g = np.nonzero(dead & ~self.is_ghost & (cap >= 40))[0]
+        stamp(self.ghost, g, RING, np.full(len(g), 0.8))
+        self.is_ghost |= dead
+        # dynamic
+        dyn = np.zeros_like(self.steady)
+        flash = np.zeros_like(self.ghost)
+        gdyn = np.zeros_like(self.ghost)
+        birthing = np.nonzero((rf >= fb) & ~born & ~dying)[0]
+        u = (rf - fb[birthing]) / B_FR
+        e = 1 - (1 - u) ** 3
+        for i in range(len(FUELS)):
+            m = fuel_idx[birthing] == i
+            stamp(dyn[i], birthing[m], SPR, amp[birthing][m] * e[m])
+        big = cap[birthing] >= 60
+        fw = 0.5 * (1 - u) ** 2 * np.clip(u * 6, 0, 1)
+        for i in range(len(FUELS)):
+            m = (fuel_idx[birthing] == i) & big
+            stamp(dyn[i], birthing[m], FLASH, fw[m])
+        dy = np.nonzero(dying & ~dead & (rf >= fb))[0]
+        v = (rf - fd[dy]) / D_FR
+        for i in range(len(FUELS)):
+            m = fuel_idx[dy] == i
+            stamp(dyn[i], dy[m], SPR, amp[dy][m] * (1 - v[m]) ** 1.5)
+        bigd = cap[dy] >= 40
+        stamp(gdyn, dy[bigd], RING, 0.8 * v[bigd])
+        stamp(flash, dy[bigd & (cap[dy] >= 200)], FLASH, 0.35 * np.sin(np.pi * np.clip(v[bigd & (cap[dy] >= 200)] * 2.5, 0, 1)))
+        return dyn, flash, gdyn
+
+    def image(self, rf):
+        dyn, flash, gdyn = self.advance(rf)
+        sl = (slice(PAD, PAD + H), slice(PAD, PAD + W))
+        asum = np.zeros((H, W), np.float32)
+        csum = np.zeros((H, W, 3), np.float32)
+        trans = np.ones((H, W), np.float32)
+        for f in DRAW_ORDER:
+            i = FUELS.index(f)
+            L = np.maximum(self.steady[i][sl] + dyn[i][sl], 0)
+            a = 1 - np.exp(-GAIN[f] * L)
+            asum += a
+            csum += a[..., None] * RGB[f]
+            trans *= 1 - a
+        alpha = (1 - trans)[..., None]
+        color = csum / np.maximum(asum, 1e-6)[..., None]      # hue-preserving mix where fuels overlap
+        crowd = np.clip((asum - 1.0) / 3.0, 0, 0.35)[..., None]  # only very dense clusters lift toward white
+        color = color + (1 - color) * crowd
+        gl = np.maximum(self.ghost[sl] + gdyn[sl], 0)
+        ga = (1 - np.exp(-gl)) * 0.42
+        fa = 1 - np.exp(-np.maximum(flash[sl], 0))
+        glow = color * alpha
+        img = base * (1 - 0.94 * alpha) + glow * 0.97
+        # bloom: wide soft light around bright clusters, computed at 1/4 resolution
+        small = glow.reshape(H // 4, 4, W // 4, 4, 3).mean(axis=(1, 3))
+        bl = 0.55 * ndi.gaussian_filter(small, (3.0, 3.0, 0)) + 0.45 * ndi.gaussian_filter(small, (9.0, 9.0, 0))
+        bl = np.asarray(Image.fromarray(to_u8(bl)).resize((W, H), Image.BILINEAR), np.float32) / 255
+        img = 1 - (1 - img) * (1 - 0.55 * bl)
+        img = img * (1 - ga[..., None]) + np.array([0.80, 0.78, 0.76], np.float32) * ga[..., None]
+        img = 1 - (1 - img) * (1 - fa[..., None] * np.array([1.0, 0.98, 0.94], np.float32))
+        return img
+
+
+def to_u8(img):
+    return (np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def compose(img_u8, year):
+    im = Image.fromarray(img_u8).convert("RGBA")
+    im.alpha_composite(overlay(year))
+    return im.convert("RGB")
+
+
+def render_range(a, b, path):
+    """Render global frames [a, b) to raw RGB file."""
+    st = State()
+    final = None
+    with open(path, "wb") as fh:
+        for k in range(a, b):
+            if k < INTRO + XFADE:
+                if final is None:
+                    stf = State()
+                    final = to_u8(stf.image(RUN + 10_000))
+                    del stf
+                    first = to_u8(st.image(0.0))
+                    fin_im, first_im = compose(final, T_END), compose(first, 1900.0)
+                if k < INTRO:
+                    im = fin_im
+                else:
+                    u = (k - INTRO + 1) / (XFADE + 1)
+                    u = u * u * (3 - 2 * u)
+                    im = Image.blend(fin_im, first_im, u)
+            else:
+                rf = float(np.clip(k - RUN0, 0, RUN))
+                tail = k - RUN0 - RUN
+                img = st.image(rf + max(0, tail))     # let last births/deaths finish in the outro
+                im = compose(to_u8(img), year_at(rf))
+            fh.write(im.tobytes())
+
+
+if __name__ == "__main__":
+    mode = sys.argv[1]
+    if mode == "still":
+        year = float(sys.argv[2])
+        st = State()
+        rf = float(frame_of(year)) + (10_000 if year >= 2025.9 else 0)
+        compose(to_u8(st.image(rf)), year).save(sys.argv[3])
+    elif mode == "range":
+        render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+    elif mode == "info":
+        print(N_FRAMES, N_FRAMES / FPS, len(d), FR_N)
