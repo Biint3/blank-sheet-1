@@ -30,10 +30,90 @@ INK = (236, 232, 226)
 INK2 = (168, 163, 156)
 INK3 = (112, 108, 103)
 
-# ------------------------------------------------------------------ timeline
+# ------------------------------------------------------------------ variants
 T_END = 2025.999
-# (year, seconds since start of the run)
-KEYS = [(1900.0, 0.0), (1950.0, 4.0), (1975.0, 10.5), (2000.0, 19.0), (T_END, 34.0)]
+VARIANTS = {
+    "all": dict(
+        out="europe_switches_on", title="Europe switches on",
+        subtitle="{n:,} power plants, by the year they opened — and closed",
+        fuels=FUELS, r_scale=1.0, footer="board", plants="data/plants.csv", base="data/base.npz",
+        keys=[(1900.0, 0.0), (1950.0, 4.0), (1975.0, 10.5), (2000.0, 19.0), (T_END, 34.0)],
+        captions=[
+            (1903, 1938, "hydro", "First came water: the Alps and Scandinavia"),
+            (1952, 1972, "coal", "Then coal, built on top of the coalfields"),
+            (1977.5, 1990.5, "nuclear", "France switches on {fr} reactors in 14 years"),
+            (1992, 2005.5, "gas", "The dash for gas"),
+            (2006.5, 2010.8, "wind", "Wind takes off: Germany, Spain, Denmark"),
+            (2011.1, 2012.6, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
+            (2013.5, 2018.5, "wind", "Wind moves offshore into the North Sea"),
+            (2019.2, 2022.4, "solar", "Solar farms spread from the south"),
+            (2022.7, 2024.75, "coal", "Coal: down more than a third since 2010. UK shut its last plant in 2024"),
+            (2025.0, 2026, "wind", "2025: wind is now Europe's largest fleet by capacity"),
+        ],
+        credit="Dot area = capacity · rings = closed plants · plants ≥ 1 MW, rooftop solar and long-gone early plants not shown · "
+               "Data: powerplantmatching (PyPSA), IAEA PRIS, WRI"),
+    "nuclear": dict(
+        out="europe_nuclear_age", title="Europe's nuclear age",
+        subtitle="Every power reactor, from the day it started to the day it shut",
+        fuels=["nuclear"], r_scale=2.1, footer="focus", plants="data/plants_nuclear.csv", base="data/base_full.npz",
+        noun="reactors", ring_min=0,
+        keys=[(1954.0, 0.0), (1970.0, 4.0), (1977.0, 7.0), (1991.0, 16.0), (2010.0, 22.0), (T_END, 31.0)],
+        captions=[
+            (1954.5, 1958.5, "nuclear", "1954: Obninsk, USSR. 1956: Calder Hall, UK"),
+            (1962, 1972, "nuclear", "Britain builds first, with small gas-cooled reactors"),
+            (1977.5, 1985.8, "nuclear", "France: {fr} reactors in 14 years"),
+            (1986.2, 1988.5, "nuclear", "April 1986: Chernobyl"),
+            (1989.5, 1999, "nuclear", "1990: the reactor count peaks. Building almost stops"),
+            (2001, 2010.5, "nuclear", "Since 1990, closures outnumber openings almost 3 to 1"),
+            (2011.1, 2013.5, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
+            (2019.5, 2022.9, "nuclear", "22 closed since 2020. 6 opened"),
+            (2023.2, 2024.6, "nuclear", "April 2023: Germany switches off its last three"),
+            (2025.0, 2026, "nuclear", "2025: France runs more than a third of Europe's reactors"),
+        ],
+        credit="Dot area = capacity · rings = closed reactors · commercial power reactors, by first-operation and shutdown date · "
+               "Data: IAEA PRIS / WNA via GeoNuclearData"),
+    "coal": dict(
+        out="europe_coal_rise_and_fall", title="The rise and fall of coal",
+        subtitle="Europe's coal power plants, by the year they opened — and closed",
+        fuels=["coal"], r_scale=1.75, footer="focus", plants="data/plants.csv", base="data/base.npz",
+        noun="plants", ring_min=0,
+        keys=[(1950.0, 0.0), (1990.0, 10.0), (2010.0, 15.0), (T_END, 30.0)],
+        captions=[
+            (1951, 1962, "coal", "Coal plants are built where the coal is"),
+            (1963, 1975, "coal", "The Ruhr, Silesia, the English Midlands"),
+            (1977, 1989, "coal", "Lignite giants: Bełchatów, Maritsa, Kozani"),
+            (1992, 2009, "coal", "For two decades the fleet barely changes"),
+            (2012.5, 2016.5, "coal", "Then the closures begin"),
+            (2017, 2020.5, "coal", "Spain, Portugal, France: nearly gone"),
+            (2021, 2024.2, "coal", "More than a third of the fleet has closed since 2010"),
+            (2024.7, 2026, "coal", "2024: Britain, where coal power began, shuts its last plant"),
+        ],
+        credit="Dot area = capacity · rings = closed plants · hard coal and lignite · plants demolished before ~2000 are mostly missing from open data · "
+               "Data: powerplantmatching (PyPSA)"),
+    "renewables": dict(
+        out="europe_wind_and_solar", title="25 years of wind and sun",
+        subtitle="Every wind and solar farm above 1 MW, by the year it switched on",
+        fuels=["wind", "solar"], r_scale=1.3, footer="focus", plants="data/plants.csv", base="data/base.npz",
+        noun="sites", ring_min=1e9,
+        keys=[(2000.0, 0.0), (2010.0, 8.0), (T_END, 28.0)],
+        captions=[
+            (2000.3, 2004.5, "wind", "2000: wind power means Denmark and northern Germany"),
+            (2005, 2009.5, "wind", "Spain joins: 20 GW of wind in a decade"),
+            (2010, 2012.8, "solar", "First solar parks: Germany, Italy, Spain, Czechia"),
+            (2013.3, 2017.5, "wind", "Wind moves offshore into the North Sea"),
+            (2018.2, 2021.5, "solar", "Solar gets cheap. Spain takes off again"),
+            (2022, 2024.3, "solar", "Poland, Greece, the Netherlands: solar everywhere"),
+            (2024.7, 2026, "wind", "2025: 14 times the wind and solar capacity of 2005"),
+        ],
+        credit="Dot area = capacity · plants ≥ 1 MW; rooftop solar (most of Europe's solar) not shown · "
+               "Data: powerplantmatching (PyPSA)"),
+}
+CFG = VARIANTS[os.environ.get("VARIANT", "all")]
+SHOW = CFG["fuels"]
+
+# ------------------------------------------------------------------ timeline
+KEYS = CFG["keys"]
+T0 = KEYS[0][0]
 INTRO = int(1.6 * FPS)            # final picture shown first (the thumbnail), then rewind
 XFADE = int(0.7 * FPS)
 HOLD0 = int(0.5 * FPS)
@@ -53,21 +133,11 @@ def frame_of(year):
     return np.interp(year, _ky, _kf)
 
 
-CAPTIONS = [  # (year from, year to, fuel, text)
-    (1903, 1938, "hydro", "First came water: the Alps and Scandinavia"),
-    (1952, 1972, "coal", "Then coal, built on top of the coalfields"),
-    (1977.5, 1990.5, "nuclear", "France switches on {fr} reactors in 14 years"),
-    (1992, 2005.5, "gas", "The dash for gas"),
-    (2006.5, 2010.8, "wind", "Wind takes off: Germany, Spain, Denmark"),
-    (2011.1, 2012.6, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
-    (2013.5, 2018.5, "wind", "Wind moves offshore into the North Sea"),
-    (2019.2, 2022.4, "solar", "Solar farms spread from the south"),
-    (2022.7, 2024.75, "coal", "Coal fleet halved since 2010. UK shut its last plant in 2024"),
-    (2025.0, 2026, "wind", "2025: wind is now Europe's largest fleet by capacity"),
-]
+CAPTIONS = CFG["captions"]
 
 # ------------------------------------------------------------------ data
-d = pd.read_csv("data/plants.csv")
+d = pd.read_csv(CFG["plants"])
+d = d[d.fuel.isin(SHOW)]
 d["px"] = (d.x - X0) / (X1 - X0) * W
 d["py"] = (Y1 - d.y) / (Y1 - Y0) * H
 d = d[(d.px > -20) & (d.px < W + 20) & (d.py > -20) & (d.py < H + 20)].reset_index(drop=True)
@@ -75,14 +145,17 @@ t_in = d.t_in.values
 t_out = np.where(np.isnan(d.t_out.values), 1e9, d.t_out.values)
 cap = d.cap.values
 fuel_idx = d.fuel.map({f: i for i, f in enumerate(FUELS)}).values
-fb = frame_of(np.clip(t_in, 1900, T_END))          # birth frame (run-relative, float)
-fb = np.where(t_in < 1900, -1e6, fb)
-fd = np.where(t_out > 1e8, 1e12, frame_of(np.clip(t_out, 1900, T_END)))
+fb = frame_of(np.clip(t_in, T0, T_END))          # birth frame (run-relative, float)
+fb = np.where(t_in < T0, -1e6, fb)
+fd = np.where(t_out > 1e8, 1e12, frame_of(np.clip(t_out, T0, T_END)))
+fd = np.where(t_out < T0, -1e6, fd)
 ix = np.round(d.px.values).astype(int) + PAD
 iy = np.round(d.py.values).astype(int) + PAD
 
 # capacity time series for the scoreboard (GW)
-TS_T = np.arange(1900, 2026.001, 1 / 12)
+TS_T = np.arange(T0, 2026.001, 1 / 12)
+TS_N = np.zeros((len(FUELS), len(TS_T)))   # operating count
+TS_C = np.zeros((len(FUELS), len(TS_T)))   # cumulative closed count
 TS = np.zeros((len(FUELS), len(TS_T)))
 for i in range(len(FUELS)):
     m = fuel_idx == i
@@ -91,14 +164,18 @@ for i in range(len(FUELS)):
     b = np.searchsorted(np.sort(t_out[m]), TS_T, side="right")
     cout = np.concatenate([[0], np.cumsum(cap[m][np.argsort(t_out[m])])])[b]
     TS[i] = (cin - cout) / 1e3
-TS_MAX = TS.max()
-_fr = d[(d.fuel == "nuclear") & (d.country == "France") & (d.t_in >= 1977) & (d.t_in < 1991)]
+    TS_N[i] = a - b
+    TS_C[i] = b
+TS_MAX = max(TS.max(), 1e-9)
+_all = pd.read_csv("data/plants.csv")
+_fr = _all[(_all.fuel == "nuclear") & (_all.country == "France") & (_all.t_in >= 1977) & (_all.t_in < 1991)]
 FR_N = len(_fr)
 
 # ------------------------------------------------------------------ sprites
-R_K = 0.128 * S           # px radius per sqrt(MW) at render scale (W=2160 -> 0.29)
+R_K = 0.128 * S * CFG["r_scale"]           # px radius per sqrt(MW) at render scale (W=2160 -> 0.29)
 R_MIN = 0.95
 NCLS = 30
+RING_MIN = CFG.get("ring_min", 40)
 R_CLS = np.geomspace(R_MIN, 46 * S / 2, NCLS)
 r_true = R_K * np.sqrt(cap)
 cls = np.clip(np.searchsorted(R_CLS, r_true), 0, NCLS - 1)
@@ -136,7 +213,7 @@ def stamp(layer, idxs, sprites, weights):
 
 
 # ------------------------------------------------------------------ base + text
-base = np.load("data/base.npz")["rgb"]
+base = np.load(CFG["base"])["rgb"]
 # scrims for header / footer
 yy = np.arange(H)[:, None] / S
 top = np.clip(1 - (yy - 60) / 110, 0, 1) ** 1.5 * 0.55
@@ -160,6 +237,7 @@ F_CAP = font("Inter-Medium", 19)
 F_LAB = font("Inter-Medium", 14.5)
 F_NUM = font("InterDisplay-SemiBold", 25)
 F_UNIT = font("Inter-Regular", 13)
+F_BIG = font("InterDisplay-SemiBold", 40)
 F_TINY = font("Inter-Regular", 10.5)
 N_PLANTS = int(round(len(d) / 1000) * 1000)
 
@@ -168,14 +246,86 @@ def P(v):
     return int(round(v * S))
 
 
+def footer_board(dr, year):
+    k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
+    colw = (1080 - 2 * 40) / len(FUELS)
+    sp_h, sp_top = 40, 1228
+    for i, f in enumerate(FUELS):
+        x0 = 40 + i * colw
+        sw = colw - 18
+        col = tuple(int(c * 255) for c in RGB[f])
+        # sparkline: capacity so far, shared y-scale across fuels
+        xs = x0 + (TS_T[:k + 1] - T0) / (2026 - T0) * sw
+        ys = sp_top + sp_h - TS[i, :k + 1] / TS_MAX * sp_h
+        dr.line((P(x0), P(sp_top + sp_h), P(x0 + sw), P(sp_top + sp_h)), fill=(255, 255, 255, 38), width=max(1, P(0.6)))
+        if k > 0:
+            poly = [(P(x0), P(sp_top + sp_h))] + [(x * S, y * S) for x, y in zip(xs, ys)] + [(xs[-1] * S, P(sp_top + sp_h))]
+            dr.polygon(poly, fill=col + (70,))
+            dr.line([(x * S, y * S) for x, y in zip(xs, ys)], fill=col + (255,), width=P(1.6), joint="curve")
+            dr.ellipse((xs[-1] * S - P(2.6), ys[-1] * S - P(2.6), xs[-1] * S + P(2.6), ys[-1] * S + P(2.6)), fill=col + (255,))
+        dr.ellipse((P(x0), P(1282), P(x0 + 9), P(1291)), fill=col + (255,))
+        dr.text((P(x0 + 15), P(1286.5)), LABEL[f], font=F_LAB, fill=INK2, anchor="lm")
+        num = f"{TS[i, k]:.0f}"
+        dr.text((P(x0), P(1297)), num, font=F_NUM, fill=INK, features=["tnum"])
+        wnum = dr.textlength(num, font=F_NUM, features=["tnum"])
+        dr.text((P(x0) + wnum + P(4), P(1308)), "GW", font=F_UNIT, fill=INK3)
+
+
+def footer_focus(dr, year):
+    """Single-technology footer: stat tiles on the left, one wide capacity chart on the right."""
+    k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
+    idx = [FUELS.index(f) for f in SHOW]
+    tiles = []
+    if len(SHOW) == 1:
+        i = idx[0]
+        tiles = [(f"{TS_N[i, k]:.0f}", "", "operating " + CFG["noun"], None),
+                 (f"{TS[i, k]:.0f}", "GW", "capacity", None),
+                 (f"{TS_C[i, k]:.0f}", "", "closed", None)]
+    else:
+        for i, f in zip(idx, SHOW):
+            tiles.append((f"{TS[i, k]:.0f}", "GW", LABEL[f].lower(), f))
+        tiles.append((f"{sum(TS_N[i, k] for i in idx):,.0f}", "", CFG["noun"], None))
+    x = 40
+    for num, unit, lab, fu in tiles:
+        dr.text((P(x), P(1238)), num, font=F_BIG, fill=INK, features=["tnum"])
+        wn = dr.textlength(num, font=F_BIG, features=["tnum"]) / S
+        if unit:
+            dr.text((P(x + wn + 5), P(1257)), unit, font=F_LAB, fill=INK3)
+        lx = x
+        if fu:
+            dr.ellipse((P(x), P(1289), P(x + 9), P(1298)), fill=tuple(int(c * 255) for c in RGB[fu]) + (255,))
+            lx = x + 15
+        dr.text((P(lx), P(1293.5)), lab, font=F_LAB, fill=INK2, anchor="lm")
+        x += 158
+    # chart
+    cx0, cx1, cy0, cy1 = 540, 1040, 1232, 1300
+    span = 2026 - T0
+    dr.line((P(cx0), P(cy1), P(cx1), P(cy1)), fill=(255, 255, 255, 46), width=max(1, P(0.6)))
+    ymax = max(TS[i].max() for i in idx)
+    for i, f in zip(idx, SHOW):
+        col = tuple(int(c * 255) for c in RGB[f])
+        xs = cx0 + (TS_T[:k + 1] - T0) / span * (cx1 - cx0)
+        ys = cy1 - TS[i, :k + 1] / ymax * (cy1 - cy0)
+        if k > 0:
+            pts = [(a * S, b * S) for a, b in zip(xs, ys)]
+            dr.polygon([(P(cx0), P(cy1))] + pts + [(pts[-1][0], P(cy1))], fill=col + (64,))
+            dr.line(pts, fill=col + (255,), width=P(1.8), joint="curve")
+            dr.ellipse((pts[-1][0] - P(3), pts[-1][1] - P(3), pts[-1][0] + P(3), pts[-1][1] + P(3)), fill=col + (255,))
+    y0t = int(math.ceil(T0 / 10) * 10)
+    for yt in range(y0t, 2026, 10 if span < 60 else 20):
+        xt = cx0 + (yt - T0) / span * (cx1 - cx0)
+        dr.line((P(xt), P(cy1), P(xt), P(cy1 + 4)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
+        dr.text((P(xt), P(cy1 + 7)), str(yt), font=F_TINY, fill=INK3, anchor="ma")
+    dr.text((P(cx0), P(cy0 - 2)), f"capacity, GW (peak {ymax:.0f})", font=F_TINY, fill=INK3, anchor="ls")
+
+
 def overlay(year, cap_alpha_override=None):
     """Transparent RGBA text layer for a given data year."""
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
     # --- header
-    dr.text((P(40), P(34)), "Europe switches on", font=F_TITLE, fill=INK)
-    dr.text((P(41), P(88)), f"{N_PLANTS:,} power plants, by the year they opened — and closed",
-            font=F_SUB, fill=INK2)
+    dr.text((P(40), P(34)), CFG["title"], font=F_TITLE, fill=INK)
+    dr.text((P(41), P(88)), CFG["subtitle"].format(n=N_PLANTS), font=F_SUB, fill=INK2)
     ytxt = str(int(min(year, 2025)))
     dr.text((P(1042), P(20)), ytxt, font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     # --- caption (one line, fades)
@@ -190,32 +340,11 @@ def overlay(year, cap_alpha_override=None):
             x, y = P(41), P(124)
             dr.rounded_rectangle((x, y + P(3), x + P(4), y + P(22)), radius=P(2), fill=tuple(int(c * 255) for c in RGB[fu]) + (int(255 * a),))
             dr.text((x + P(13), y), txt, font=F_CAP, fill=INK + (int(255 * a),))
-    # --- scoreboard
-    k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
-    colw = (1080 - 2 * 40) / len(FUELS)
-    sp_h, sp_top = 40, 1228
-    for i, f in enumerate(FUELS):
-        x0 = 40 + i * colw
-        sw = colw - 18
-        col = tuple(int(c * 255) for c in RGB[f])
-        # sparkline: capacity so far, shared y-scale across fuels
-        xs = x0 + (TS_T[:k + 1] - 1900) / 126 * sw
-        ys = sp_top + sp_h - TS[i, :k + 1] / TS_MAX * sp_h
-        dr.line((P(x0), P(sp_top + sp_h), P(x0 + sw), P(sp_top + sp_h)), fill=(255, 255, 255, 38), width=max(1, P(0.6)))
-        if k > 0:
-            poly = [(P(x0), P(sp_top + sp_h))] + [(x * S, y * S) for x, y in zip(xs, ys)] + [(xs[-1] * S, P(sp_top + sp_h))]
-            dr.polygon(poly, fill=col + (70,))
-            dr.line([(x * S, y * S) for x, y in zip(xs, ys)], fill=col + (255,), width=P(1.6), joint="curve")
-            dr.ellipse((xs[-1] * S - P(2.6), ys[-1] * S - P(2.6), xs[-1] * S + P(2.6), ys[-1] * S + P(2.6)), fill=col + (255,))
-        dr.ellipse((P(x0), P(1282), P(x0 + 9), P(1291)), fill=col + (255,))
-        dr.text((P(x0 + 15), P(1286.5)), LABEL[f], font=F_LAB, fill=INK2, anchor="lm")
-        num = f"{TS[i, k]:.0f}"
-        dr.text((P(x0), P(1297)), num, font=F_NUM, fill=INK, features=["tnum"])
-        wnum = dr.textlength(num, font=F_NUM, features=["tnum"])
-        dr.text((P(x0) + wnum + P(4), P(1308)), "GW", font=F_UNIT, fill=INK3)
-    credit = ("Dot area = capacity · rings = closed plants · plants ≥ 1 MW, rooftop solar and long-gone early plants not shown · "
-              "Data: powerplantmatching (PyPSA), IAEA PRIS, WRI")
-    dr.text((P(40), P(1334)), credit, font=F_TINY, fill=INK3)
+    if CFG["footer"] == "board":
+        footer_board(dr, year)
+    else:
+        footer_focus(dr, year)
+    dr.text((P(40), P(1334)), CFG["credit"], font=F_TINY, fill=INK3)
     if HANDLE:
         dr.text((P(1040), P(1334)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
     return im
@@ -242,7 +371,7 @@ class State:
             stamp(self.steady[i], add, SPR, amp[add])
             stamp(self.steady[i], rem, SPR, -amp[rem])
         self.is_steady = want_steady
-        g = np.nonzero(dead & ~self.is_ghost & (cap >= 40))[0]
+        g = np.nonzero(dead & ~self.is_ghost & (cap >= RING_MIN))[0]
         stamp(self.ghost, g, RING, np.full(len(g), 0.8))
         self.is_ghost |= dead
         # dynamic
@@ -265,7 +394,7 @@ class State:
         for i in range(len(FUELS)):
             m = fuel_idx[dy] == i
             stamp(dyn[i], dy[m], SPR, amp[dy][m] * (1 - v[m]) ** 1.5)
-        bigd = cap[dy] >= 40
+        bigd = cap[dy] >= RING_MIN
         stamp(gdyn, dy[bigd], RING, 0.8 * v[bigd])
         stamp(flash, dy[bigd & (cap[dy] >= 200)], FLASH, 0.35 * np.sin(np.pi * np.clip(v[bigd & (cap[dy] >= 200)] * 2.5, 0, 1)))
         return dyn, flash, gdyn
@@ -276,7 +405,7 @@ class State:
         asum = np.zeros((H, W), np.float32)
         csum = np.zeros((H, W, 3), np.float32)
         trans = np.ones((H, W), np.float32)
-        for f in DRAW_ORDER:
+        for f in [f for f in DRAW_ORDER if f in SHOW]:
             i = FUELS.index(f)
             L = np.maximum(self.steady[i][sl] + dyn[i][sl], 0)
             a = 1 - np.exp(-GAIN[f] * L)
@@ -324,7 +453,7 @@ def render_range(a, b, path):
                     final = to_u8(stf.image(RUN + 10_000))
                     del stf
                     first = to_u8(st.image(0.0))
-                    fin_im, first_im = compose(final, T_END), compose(first, 1900.0)
+                    fin_im, first_im = compose(final, T_END), compose(first, T0)
                 if k < INTRO:
                     im = fin_im
                 else:
@@ -349,4 +478,4 @@ if __name__ == "__main__":
     elif mode == "range":
         render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     elif mode == "info":
-        print(N_FRAMES, N_FRAMES / FPS, len(d), FR_N)
+        print(N_FRAMES, CFG["out"], N_FRAMES / FPS, len(d), FR_N)

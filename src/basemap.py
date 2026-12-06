@@ -16,6 +16,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 from frame import W, H, X0, X1, Y0, Y1, NODATA
 
 Z = 6
+FULL = os.environ.get("FULL") == "1"      # FULL=1: no "no data" shading for European countries (nuclear map)
+ND = (NODATA - {"RUS", "BLR", "ARM", "GEO", "AZE"}) if FULL else NODATA
+OUTF = "data/base_full.npz" if FULL else "data/base.npz"
 RAW = "data/raw"
 TILES = f"{RAW}/tiles"
 os.makedirs(TILES, exist_ok=True)
@@ -111,10 +114,10 @@ for sr in sf.iterShapeRecords():
     if b[2] < bbox[0] or b[0] > bbox[2] or b[3] < bbox[1] or b[1] > bbox[3]:
         continue
     rec = dict(zip(names, sr.record))
-    nd = rec["ADM0_A3"] in NODATA or rec["CONTINENT"] not in ("Europe",)
+    nd = rec["ADM0_A3"] in ND or rec["CONTINENT"] not in ("Europe",)
     if rec["ADM0_A3"] in ("CYP", "CYN", "GRL"):
         nd = True
-    if rec["ADM0_A3"] == "ISL":
+    if rec["ADM0_A3"] == "ISL" or (FULL and rec["ADM0_A3"] in ("ARM", "GEO", "AZE", "KAZ")):
         nd = False
     for r in rings(sr.shape):
         if r[:, 0].max() < bbox[0] or r[:, 0].min() > bbox[2] or r[:, 1].max() < bbox[1] or r[:, 1].min() > bbox[3]:
@@ -185,7 +188,7 @@ rgb += rim[..., None] * np.array([0.05, 0.065, 0.09])
 bd = border * (1 - 0.45 * nodata)
 rgb = rgb * (1 - 0.16 * bd[..., None]) + 0.16 * bd[..., None] * np.array([0.75, 0.72, 0.68])
 
-np.savez_compressed("data/base.npz", rgb=rgb.astype(np.float32), land=land.astype(np.float32),
+np.savez_compressed(OUTF, rgb=rgb.astype(np.float32), land=land.astype(np.float32),
                     nodata=nodata.astype(np.float32))
 Image.fromarray((np.clip(rgb, 0, 1) ** (1 / 1.0) * 255).astype(np.uint8)).save("data/base_preview.png")
 print("ok", rgb.shape, rgb.mean())

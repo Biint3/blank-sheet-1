@@ -164,6 +164,15 @@ d = d[~(d.name.isin(DROP) & d.fuel.isin(["wind", "solar"]))]
 d.loc[(d.name == "Dogger Bank Wind Farm"), ["cap", "t_in"]] = [1200.0, 2025.3]      # phase A only
 d.loc[(d.name == "East Anglia Wind Farm") & (d.cap > 2000), "cap"] = 714.0           # EA ONE only
 d.loc[(d.name == "Kasso Solar Farm"), "t_in"] = 2022.9
+# coal: merged multi-unit sites inherit the closing year of their *first* retired unit. Fix the big ones
+# that are still running, and don't present Ukrainian plants destroyed or occupied in the war as closures.
+STILL_RUNNING = {"Polaniec", "Turow", "Opole", "Trianel Kohlekraftwerk Lunen"}
+d.loc[d.name.isin(STILL_RUNNING) & (d.fuel == "coal"), "t_out"] = np.nan
+d.loc[(d.name == "Trianel Kohlekraftwerk Lunen"), "t_in"] = 2013.9
+m = (d.name == "Wilhelmshaven") & (d.fuel == "coal") & (d.cap > 1500)
+d.loc[m, ["cap", "t_in", "t_out"]] = [731.0, 2015.9, np.nan]
+d.loc[(d.name == "Drax Timepoint") & (d.fuel == "coal"), "cap"] = 2000.0   # four of six units had already moved to biomass
+d.loc[(d.country == "Ukraine") & (d.t_out >= 2022), "t_out"] = np.nan
 # undated (imputed) big wind is mostly unbuilt pipeline -> drop; big solar can't predate the utility-scale era
 d = d[~((d.fuel == "wind") & d.imputed & (d.cap >= 200))]
 early = (d.fuel == "solar") & (d.cap >= 150) & (d.t_in < 2018) & (d.name != "Cestas Solar Farm")
@@ -179,3 +188,20 @@ print(d.groupby("fuel").agg(n=("cap", "size"), GW=("cap", lambda s: s.sum() / 1e
 for y in [1950, 1970, 1990, 2000, 2010, 2020, 2025]:
     act = d[(d.t_in <= y + .999) & ~(d.t_out <= y + .999)]
     print(y, (act.groupby("fuel").cap.sum() / 1e3).round(0).to_dict())
+
+# ---------------------------------------------------------------- nuclear-only variant: every reactor in the frame,
+# including countries (Russia, Belarus, Armenia) that have no data for the other fuels
+na = pd.read_csv(f"{RAW}/nuc.csv")
+na = na[na.Longitude.between(-25, 60) & na.Latitude.between(30, 72)].copy()
+na["t_in"], na["t_out"] = yr(na.OperationalFrom), yr(na.OperationalTo)
+for k, v in patch_in.items():
+    na.loc[na.Name == k, "t_in"] = v
+for k, v in patch_out.items():
+    na.loc[na.Name == k, "t_out"] = v
+na = na[na.t_in.notna() & na.Capacity.notna()]
+na.loc[na.t_out > END, "t_out"] = np.nan
+nx, ny = tr.transform(na.Longitude.values, na.Latitude.values)
+pd.DataFrame(dict(name=na.Name.values, country=na.Country.values, fuel="nuclear", sub="Nuclear", tech="",
+                  cap=na.Capacity.values, lat=na.Latitude.values, lon=na.Longitude.values,
+                  t_in=na.t_in.values, t_out=na.t_out.values, imputed=False, x=nx, y=ny)
+             ).sort_values("t_in").to_csv(OUT.replace(".csv", "_nuclear.csv"), index=False)

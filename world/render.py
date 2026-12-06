@@ -1,0 +1,296 @@
+"""The atomic age: every power reactor on Earth, 1954-2025.  Map on top, stacked chart below.
+
+  python3 world/render.py still 2025.99 out.png
+  python3 world/render.py range A B file.raw      (used by world/make_video.sh)
+  python3 world/render.py info
+"""
+import os, sys, math
+import numpy as np
+import pandas as pd
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage as ndi
+
+sys.path.insert(0, os.path.dirname(__file__))
+from geo import W, MAP_H, X0, X1, Y0, Y1
+
+H = W * 5 // 4
+S = W / 1080
+FPS = 30
+HANDLE = os.environ.get("HANDLE", "")
+MAP_Y = int(168 * S)                      # top of the map band in the frame
+PAD = 80
+
+REG = ["na", "we", "ee", "ea", "row", "cn"]          # stack order, bottom -> top
+NAME = {"na": "North America", "we": "Western Europe", "ee": "Russia & E. Europe",
+        "ea": "Japan, Korea, Taiwan", "row": "Rest of world", "cn": "China"}
+HEX = {"na": "#3F7BFF", "we": "#B98CFF", "ee": "#FF3B5C", "ea": "#19E0C0", "row": "#FF9433", "cn": "#FFF05A"}
+RGB = {k: np.array([int(v[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255 for k, v in HEX.items()}
+RGB8 = {k: tuple(int(c * 255) for c in v) for k, v in RGB.items()}
+INK, INK2, INK3 = (236, 232, 226), (168, 163, 156), (112, 108, 103)
+BG = np.array([0.030, 0.038, 0.054], np.float32)
+
+T0, T_END = 1954.0, 2025.999
+KEYS = [(T0, 0.0), (1966.0, 3.5), (1990.0, 18.5), (2010.0, 24.5), (T_END, 34.5)]
+INTRO, XFADE, HOLD0 = int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS)
+RUN, OUTRO = int(KEYS[-1][1] * FPS), int(4.5 * FPS)
+RUN0 = INTRO + XFADE + HOLD0
+N_FRAMES = RUN0 + RUN + OUTRO
+B_FR, D_FR = 16, 26
+_ky = np.array([k[0] for k in KEYS]); _kf = np.array([k[1] * FPS for k in KEYS])
+year_at = lambda rf: float(np.interp(rf, _kf, _ky))
+frame_of = lambda y: np.interp(y, _ky, _kf)
+
+CAPTIONS = [
+    (1954.4, 1959.5, "ee", "1954: the first reactor feeds a grid, at Obninsk in the USSR"),
+    (1960.5, 1968.5, "we", "Britain, the US and France build the first fleets"),
+    (1970, 1978.9, "na", "The 1970s: America connects a reactor every few months"),
+    (1979.2, 1981.5, "na", "March 1979: Three Mile Island"),
+    (1982, 1985.9, "we", "The 1980s: {n80} reactors open worldwide, the most of any decade"),
+    (1986.25, 1989, "ee", "April 1986: Chernobyl"),
+    (1990, 2001, "we", "Then the building stops. The fleet stays flat for 20 years"),
+    (2002, 2010.9, "ea", "Only Asia keeps building"),
+    (2011.15, 2014.5, "ea", "March 2011: Fukushima. Japan idles every reactor it has"),
+    (2015, 2019.5, "cn", "China connects {cn} reactors in 15 years"),
+    (2020, 2023.2, "we", "Europe closes more than it opens. Germany exits in 2023"),
+    (2023.6, 2026, "cn", "2025: about as many reactors as in 1990. Half of those built since 2010 are Chinese"),
+]
+EVENTS = [(1979.24, "Three Mile Island", "rs", -5), (1986.32, "Chernobyl", "ls", 5), (2011.19, "Fukushima", "ms", 0)]
+
+# ------------------------------------------------------------------ data
+d = pd.read_csv("world/reactors.csv")
+px = (X1 - X0) / W
+t_in = d.t_in.values
+t_out = d.t_out.fillna(1e9).values
+idle0 = d.idle0.fillna(1e9).values
+idle1 = d.idle1.fillna(1e9).values
+cap = d.cap.values
+reg = d.region.map({r: i for i, r in enumerate(REG)}).values
+
+R_K = 0.085 * S
+NCLS = 24
+R_CLS = np.geomspace(1.1, 12 * S, NCLS)
+r_true = np.maximum(R_K * np.sqrt(cap), 1.1)
+cls = np.clip(np.searchsorted(R_CLS, r_true), 0, NCLS - 1)
+# units of one site fan out in a small spiral so a 6-unit site reads bigger than a single reactor
+key = (d.lat.round(1).astype(str) + "_" + d.lon.round(1).astype(str)).values
+kidx = pd.Series(np.arange(len(d))).groupby(key).cumcount().values
+ang = kidx * 2.39996
+rad = 1.55 * r_true * np.sqrt(kidx)
+ix = np.round((d.x.values - X0) / px + rad * np.cos(ang)).astype(int) + PAD
+iy = np.round((Y1 - d.y.values) / px + rad * np.sin(ang)).astype(int) + PAD
+
+fb = np.where(t_in < T0, -1e6, frame_of(np.clip(t_in, T0, T_END)))
+fd = np.where(t_out > 1e8, 1e12, frame_of(np.clip(t_out, T0, T_END)))
+fi0 = np.where(idle0 > 1e8, 1e12, frame_of(np.clip(idle0, T0, T_END)))
+fi1 = np.where(idle1 > 3000, 1e12, frame_of(np.clip(idle1, T0, T_END)))
+
+# monthly series of reactors in operation, per region
+TS_T = np.arange(T0, 2026.001, 1 / 12)
+TS = np.zeros((len(REG), len(TS_T)))
+for k, t in enumerate(TS_T):
+    on = (t_in <= t) & (t_out > t) & ~((idle0 <= t) & (idle1 > t))
+    TS[:, k] = np.bincount(reg[on], minlength=len(REG))
+STACK = np.cumsum(TS, axis=0)
+N80 = int(((t_in >= 1980) & (t_in < 1990)).sum())
+NCN = int(((d.region == "cn") & (t_in >= 2010)).sum())
+
+
+def make_sprite(r, kind="dot"):
+    halo_s = 1.5 * r + 1.2
+    half = int(math.ceil(max(r + 2, 3.2 * halo_s if kind == "dot" else r + 4)))
+    yy, xx = np.mgrid[-half:half + 1, -half:half + 1]
+    dd = np.hypot(xx, yy)
+    if kind == "ring":
+        return np.exp(-((dd - r) / max(1.1, 0.16 * r)) ** 2).astype(np.float32)
+    core = np.exp(-dd ** 2 / (2 * (r * 0.8) ** 2)) if r < 1.6 else np.clip((r + 0.6 - dd) / 1.2, 0, 1)
+    return (1.25 * core + 0.12 * min(1.0, r / 3) * np.exp(-dd ** 2 / (2 * halo_s ** 2))).astype(np.float32)
+
+
+SPR = [make_sprite(r) for r in R_CLS]
+RING = [make_sprite(r, "ring") for r in R_CLS]
+FLASH = [make_sprite(r * 2.2) for r in R_CLS]
+
+
+def stamp(layer, idxs, sprites, weights):
+    for j, wgt in zip(idxs, weights):
+        if wgt <= 0.003:
+            continue
+        s = sprites[cls[j]]
+        h = s.shape[0] // 2
+        y, x = iy[j], ix[j]
+        if y - h < 0 or x - h < 0 or y + h + 1 > layer.shape[0] or x + h + 1 > layer.shape[1]:
+            continue
+        layer[y - h:y + h + 1, x - h:x + h + 1] += s * wgt
+
+
+base = np.load("world/base.npz")["rgb"]
+
+
+def map_image(rf):
+    """Map band (MAP_H x W) for run-frame rf. Stateless: all ~650 reactors are re-stamped."""
+    lay = np.zeros((len(REG), MAP_H + 2 * PAD, W + 2 * PAD), np.float32)
+    ghost = np.zeros((MAP_H + 2 * PAD, W + 2 * PAD), np.float32)
+    u = np.clip((rf - fb) / B_FR, 0, 1)
+    v = np.clip((rf - fd) / D_FR, 0, 1)
+    a_idle = np.clip((rf - fi0) / 10, 0, 1) * (1 - np.clip((rf - fi1) / 10, 0, 1))
+    wgt = (1 - (1 - u) ** 3) * (1 - v) ** 1.5 * (1 - 0.94 * a_idle)
+    fl = 0.5 * (1 - u) ** 2 * np.clip(u * 6, 0, 1) * (rf >= fb)
+    fl += 0.45 * np.clip((rf - fi1) / 6, 0, 1) * np.clip(1 - (rf - fi1) / 24, 0, 1) ** 2      # restart flash
+    alive = rf >= fb
+    for i in range(len(REG)):
+        idx = np.nonzero(alive & (reg == i))[0]
+        stamp(lay[i], idx, SPR, wgt[idx])
+        stamp(lay[i], idx, FLASH, fl[idx])
+    idx = np.nonzero(v > 0)[0]
+    stamp(ghost, idx, RING, 0.8 * v[idx])
+    # idle reactors keep a faint outline so they read as "there, but off"
+    idx = np.nonzero(alive & (a_idle > 0) & (v == 0))[0]
+    stamp(ghost, idx, RING, 0.6 * a_idle[idx])
+    sl = (slice(PAD, PAD + MAP_H), slice(PAD, PAD + W))
+    asum = np.zeros((MAP_H, W), np.float32); csum = np.zeros((MAP_H, W, 3), np.float32); trans = np.ones((MAP_H, W), np.float32)
+    for i, r in enumerate(REG):
+        a = 1 - np.exp(-1.15 * np.maximum(lay[i][sl], 0))
+        asum += a; csum += a[..., None] * RGB[r]; trans *= 1 - a
+    alpha = (1 - trans)[..., None]
+    color = csum / np.maximum(asum, 1e-6)[..., None]
+    color = color + (1 - color) * np.clip((asum - 1.0) / 3.0, 0, 0.35)[..., None]
+    glow = color * alpha
+    img = base * (1 - 0.94 * alpha) + glow * 0.97
+    ga = (1 - np.exp(-np.maximum(ghost[sl], 0)))[..., None] * 0.40 * (1 - alpha)
+    img = img * (1 - ga) + np.array([0.80, 0.78, 0.76], np.float32) * ga
+    hh, ww = MAP_H // 2 * 2, W // 4 * 4
+    small = glow[:hh // 2 * 2].reshape(hh // 2, 2, W // 2, 2, 3).mean(axis=(1, 3))
+    bl = 0.6 * ndi.gaussian_filter(small, (2.5, 2.5, 0)) + 0.4 * ndi.gaussian_filter(small, (9.0, 9.0, 0))
+    bl = np.asarray(Image.fromarray((np.clip(bl, 0, 1) * 255).astype(np.uint8)).resize((W, MAP_H), Image.BILINEAR), np.float32) / 255
+    return 1 - (1 - img) * (1 - 0.5 * bl)
+
+
+FD = "/usr/share/fonts/opentype/inter/"
+font = lambda name, size: ImageFont.truetype(FD + name + ".otf", int(round(size * S)))
+F_TITLE, F_SUB, F_YEAR = font("InterDisplay-Bold", 43), font("Inter-Regular", 17.5), font("InterDisplay-ExtraBold", 92)
+F_CAP, F_LAB, F_TINY = font("Inter-Medium", 19), font("Inter-Medium", 14.5), font("Inter-Regular", 10.5)
+F_AX, F_BIG, F_NUM = font("Inter-Regular", 12), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 17)
+P = lambda v: int(round(v * S))
+
+CX0, CX1, CY0, CY1 = 40, 868, 760, 1268          # chart plot box (1080 units)
+YMAX = 480
+
+
+def cx(t):
+    return CX0 + (t - T0) / (2026 - T0) * (CX1 - CX0)
+
+
+def cy(v):
+    return CY1 - v / YMAX * (CY1 - CY0)
+
+
+def overlay(year):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    dr.text((P(40), P(34)), "The atomic age", font=F_TITLE, fill=INK)
+    dr.text((P(41), P(88)), f"All {len(d)} nuclear power reactors ever connected to a grid, from first power to shutdown",
+            font=F_SUB, fill=INK2)
+    dr.text((P(1042), P(20)), str(int(min(year, 2025))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
+    for y0, y1, r, txt in CAPTIONS:
+        if y0 <= year <= y1:
+            fn, f0, f1 = frame_of(year), frame_of(y0), frame_of(y1)
+            a = max(0, min(1, (fn - f0) / 12, (f1 - fn) / 12))
+            if year >= T_END - 0.01:
+                a = 1
+            x, y = P(41), P(124)
+            dr.rounded_rectangle((x, y + P(3), x + P(4), y + P(22)), radius=P(2), fill=RGB8[r] + (int(255 * a),))
+            dr.text((x + P(13), y), txt.format(n80=N80, cn=NCN), font=F_CAP, fill=INK + (int(255 * a),))
+    # ---------------- chart
+    k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
+    total = int(STACK[-1, k])
+    dr.text((P(40), P(654)), f"{total}", font=F_BIG, fill=INK, features=["tnum"])
+    wn = dr.textlength(f"{total}", font=F_BIG, features=["tnum"]) / S
+    dr.text((P(40 + wn + 10), P(668)), "reactors in operation", font=F_CAP, fill=INK2)
+    dr.text((P(40 + wn + 10), P(692)), "rings = shut down · faint = idled (Japan after 2011) · dot area = capacity", font=F_AX, fill=INK3)
+    for gv in (100, 200, 300, 400):
+        dr.line((P(CX0), P(cy(gv)), P(CX1), P(cy(gv))), fill=(255, 255, 255, 22), width=max(1, P(0.5)))
+        dr.text((P(CX0), P(cy(gv) - 3)), str(gv), font=F_AX, fill=INK3, anchor="ls")
+    dr.line((P(CX0), P(CY1), P(CX1), P(CY1)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
+    for yt in range(1960, 2026, 10):
+        dr.line((P(cx(yt)), P(CY1), P(cx(yt)), P(CY1 + 5)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
+        dr.text((P(cx(yt)), P(CY1 + 9)), str(yt), font=F_AX, fill=INK3, anchor="ma")
+    xs = [cx(t) * S for t in TS_T[:k + 1]]
+    if k > 0:
+        lower = np.zeros(k + 1)
+        for i, r in enumerate(REG):
+            upper = STACK[i, :k + 1]
+            top = [(x, cy(v) * S) for x, v in zip(xs, upper)]
+            bot = [(x, cy(v) * S) for x, v in zip(xs, lower)]
+            dr.polygon(top + bot[::-1], fill=RGB8[r] + (150,))
+            dr.line(top, fill=RGB8[r] + (255,), width=P(1.4), joint="curve")
+            lower = upper
+    for te, lab, anc, dx in EVENTS:
+        if year >= te:
+            a = int(255 * min(1, (frame_of(year) - frame_of(te)) / 10))
+            xe = P(cx(te))
+            for yy in range(P(CY0 + 2 if anc != 'ms' else CY0 + 22), P(CY1), P(7)):
+                dr.line((xe, yy, xe, yy + P(3.5)), fill=(255, 255, 255, int(a * 0.55)), width=max(1, P(0.8)))
+            dr.text((xe + P(dx), P(CY0 + 16)), lab, font=F_AX, fill=INK2 + (a,), anchor=anc)
+    # direct labels on the leading edge, spaced so they never collide
+    mids, lower = [], 0.0
+    for i, r in enumerate(REG):
+        mids.append(cy((lower + STACK[i, k]) / 2)); lower = STACK[i, k]
+    ys = list(mids)
+    gap = 36
+    for i in range(1, len(ys)):                # REG is bottom->top, so y decreases
+        ys[i] = min(ys[i], ys[i - 1] - gap)
+    shift = max(0, (CY0 + 14) - ys[-1])
+    ys = [min(y + shift, CY1 - 16 - gap * i) for i, y in enumerate(ys)]
+    lx = max(cx(TS_T[k]), CX0 + 6) + 14
+    lx = min(lx, CX1 + 14)
+    for i, r in enumerate(REG):
+        a = 255 if TS[i, k] > 0 else 70
+        dr.ellipse((P(lx), P(ys[i] - 4.5), P(lx + 9), P(ys[i] + 4.5)), fill=RGB8[r] + (a,))
+        dr.text((P(lx + 15), P(ys[i] - 8)), f"{int(TS[i, k])}", font=F_NUM, fill=INK + (a,), anchor="lm", features=["tnum"])
+        dr.text((P(lx + 15), P(ys[i] + 9)), NAME[r], font=F_AX, fill=INK2 + (a,), anchor="lm")
+    dr.text((P(40), P(1334)), "Reactors counted while able to operate; Japan's idled units are not counted while offline · "
+            "Data: IAEA PRIS / WNA via GeoNuclearData, updated by hand through 2025", font=F_TINY, fill=INK3)
+    if HANDLE:
+        dr.text((P(1040), P(1334)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
+    return im
+
+
+def frame(rf, year):
+    img = np.empty((H, W, 3), np.float32); img[:] = BG
+    m = map_image(rf)
+    # soften the map band's top and bottom edges into the background
+    yy = np.arange(MAP_H)[:, None, None] / S
+    fade = np.clip(yy / 26, 0, 1) * np.clip((MAP_H / S - yy) / 26, 0, 1)
+    img[MAP_Y:MAP_Y + MAP_H] = m * fade + BG * (1 - fade)
+    im = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).convert("RGBA")
+    im.alpha_composite(overlay(year))
+    return im.convert("RGB")
+
+
+def render_range(a, b, path):
+    fin = first = None
+    with open(path, "wb") as fh:
+        for k in range(a, b):
+            if k < INTRO + XFADE:
+                if fin is None:
+                    fin, first = frame(RUN + 10_000, T_END), frame(0.0, T0)
+                if k < INTRO:
+                    im = fin
+                else:
+                    u = (k - INTRO + 1) / (XFADE + 1)
+                    im = Image.blend(fin, first, u * u * (3 - 2 * u))
+            else:
+                rf = float(np.clip(k - RUN0, 0, RUN))
+                im = frame(rf + max(0, k - RUN0 - RUN), year_at(rf))
+            fh.write(im.tobytes())
+
+
+if __name__ == "__main__":
+    mode = sys.argv[1]
+    if mode == "still":
+        y = float(sys.argv[2])
+        frame(float(frame_of(y)) + (10_000 if y >= 2025.9 else 0), y).save(sys.argv[3])
+    elif mode == "range":
+        render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+    else:
+        print(N_FRAMES, "the_atomic_age", W, H)
