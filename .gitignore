@@ -5,3 +5,5 @@ __pycache__/
 data/base_full.npz
 world/base.npz
 world/base_preview.png
+data/base_wide.npz
+data/base_full_wide.npz

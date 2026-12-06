@@ -41,6 +41,17 @@ python3 rockets/prep.py               # -> rockets/launches.csv (needs world/bas
 rockets/make_video.sh                 # -> out/liftoff_*.mp4
 ```
 
+### Formats
+
+Every renderer takes two environment variables:
+
+- `LAYOUT=wide` renders 16:9 (2560×1440 master, 1920×1080 copy) for LinkedIn and YouTube. Build the
+  wide Europe basemaps first: `LAYOUT=wide python3 src/basemap.py` and `LAYOUT=wide FULL=1 python3 src/basemap.py`.
+- `PACE` stretches the timeline. The default 1.5 gives 50–75 s; `PACE=3.5` gives the 2–3 minute
+  long cut (file names get `_long`), `PACE=1.0` the original fast cut.
+
+Example: `LAYOUT=wide PACE=3.5 VARIANT=all ./make_video.sh` → `out/europe_switches_on_wide_long_*.mp4`.
+
 ## Data
 
 | Source | Used for |
