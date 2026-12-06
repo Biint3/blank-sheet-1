@@ -45,6 +45,7 @@ XMAX = 2036 if FUT else 2026
 KEYS = [(T0, 0.0), (1966.0, 3.5), (1990.0, 18.5), (2010.0, 24.5), (T_NOW, 34.5)] + ([(T_END, 43.5)] if FUT else [])
 PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline
 KEYS = [(y, sec * PACE) for y, sec in KEYS]
+LONG = PACE >= 2.5
 INTRO, XFADE, HOLD0 = int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS)
 RUN, OUTRO = int(KEYS[-1][1] * FPS), int(5.5 * FPS)
 RUN0 = INTRO + XFADE + HOLD0
@@ -71,6 +72,29 @@ CAPTIONS = [
     (2029.6, 2032.4, "cn", "{nf} reactors are being built. Half are in China, none in North America"),
     (2032.8, 2036, "cn", "2035: {n35} reactors, more than the world has ever run"),
 ]
+CAPTIONS_LONG = [
+    (1954.4, 0, "ee", "June 1954: Obninsk, USSR | A 5 MW reactor south-west of Moscow becomes the first to feed a power grid."),
+    (1957.6, 0, "we", "1956: Calder Hall, England | The first station to generate at industrial scale. A year later the US opens Shippingport, built on naval reactor technology."),
+    (1963, 0, "we", "The 1960s: three countries build first | Britain, the United States and France each develop their own designs. 72 reactors run by 1970."),
+    (1970, 0, "na", "The 1970s: America's build-out | US utilities order reactors by the dozen. More than a hundred of those orders are later cancelled."),
+    (1973.8, 0, "we", "1973: the oil shock | France and Japan, with little oil or gas of their own, commit to nuclear."),
+    (1979.2, 0, "na", "March 1979: Three Mile Island | A partial meltdown in Pennsylvania. New orders in the United States stop."),
+    (1982.5, 0, "we", "The 1980s: {n80} reactors open, the most of any decade | These are the plants ordered in the 1970s. France alone connects 50 between 1977 and 1990."),
+    (1986.3, 0, "ee", "April 1986: Chernobyl | The worst accident in the industry's history. Italy closes its reactors and others stop ordering."),
+    (1990, 0, "we", "1990: the building stops | The orders placed before the accidents have run out. The world fleet stays flat for twenty years."),
+    (1998, 0, "na", "Old reactors run longer | With almost nothing new being built, operators upgrade and extend the plants they have."),
+    (2004, 0, "ea", "Only Asia keeps building | Japan and South Korea first, then China and India."),
+    (2011.2, 0, "ea", "March 2011: Fukushima | A tsunami floods the Fukushima Daiichi plant. Within 14 months Japan idles every reactor it has."),
+    (2013.6, 0, "we", "Germany decides to quit | Eight reactors shut in 2011. The last three follow in April 2023."),
+    (2016, 0, "cn", "China connects {cn} reactors in 15 years | Almost all of them on the coast, close to the cities that need the power."),
+    (2020, 0, "we", "The West retires more than it builds | In the United States and Western Europe, closures outnumber new reactors."),
+    (2023.6, 2025.99, "cn", "2025: about as many reactors as in 1990 | The world has opened 94 since 2010 and closed 92. Half of the new ones are Chinese."),
+    (2026.3, 0, "cn", "Scenario: everything now under construction gets finished | Only announced closures happen, and nothing merely planned is drawn. Real projects usually run late."),
+    (2029.6, 0, "cn", "{nf} reactors are being built | Half are in China. None are in North America."),
+    (2032.8, 2036, "cn", "2035: {n35} reactors, more than the world has ever run | A scenario, not a forecast."),
+]
+if LONG:
+    CAPTIONS = CAPTIONS_LONG
 CAPTIONS = [(c[0], (CAPTIONS[i + 1][0] if i + 1 < len(CAPTIONS) else c[1]), c[2], c[3]) for i, c in enumerate(CAPTIONS)]   # held until the next
 EVENTS = [(1979.24, "Three Mile Island", "rs", -5), (1986.32, "Chernobyl", "ls", 5), (2011.19, "Fukushima", "ms", 0)]
 
@@ -203,6 +227,7 @@ F_CAP, F_LAB, F_TINY = font("Inter-SemiBold", 30), font("Inter-Medium", 16.5), f
 F_AX, F_BIG, F_NUM = font("Inter-Regular", 14), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 20)
 P = lambda v: int(round(v * SC))
 F_CAPL = font("Inter-Medium", 22)
+F_BODY = font("Inter-Regular", 22)
 
 def wrap(dr, txt, fnt, maxw):
     """One line if it fits, otherwise the most balanced two-line break."""
@@ -219,11 +244,15 @@ def wrap(dr, txt, fnt, maxw):
 
 
 def draw_caption(dr, txt, col, a, scenario=False):
-    x, y = P(HX + 1), P(128)
+    txt, _, body = txt.partition(" | ")              # "headline | context": context is shown in the 16:9 long cut
+    x, y = P(HX + 1), P(128 if not (WIDE and LONG) else 120)
     lines = wrap(dr, txt, F_CAP, P(CAP_W or 1080 - 41 - 17 - (150 if scenario else 40)))
     dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3), fill=col + (int(255 * a),))
     for j, line in enumerate(lines):
         dr.text((x + P(18), y + P(39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
+    by = y + P(39 * len(lines) + 4)
+    for line in (wrap(dr, body, F_BODY, P(CAP_W)) if body and WIDE else []):
+        dr.text((x + P(18), by), line, font=F_BODY, fill=INK2 + (int(255 * a),)); by += P(28)
 
 
 CX0, CX1, CY0, CY1 = (1300, 1700, 250, 968) if WIDE else (40, 868, 790, 1268)          # chart plot box (1080 units)
@@ -299,7 +328,7 @@ def overlay(year):
     for i, r in enumerate(REG):
         mids.append(cy((lower + STACK[i, k]) / 2)); lower = STACK[i, k]
     ys = list(mids)
-    gap = 36
+    gap = 41
     for i in range(1, len(ys)):                # REG is bottom->top, so y decreases
         ys[i] = min(ys[i], ys[i - 1] - gap)
     shift = max(0, (CY0 + 14) - ys[-1])

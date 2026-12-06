@@ -51,7 +51,32 @@ VARIANTS = {
             (2025.3, 2026, "wind", "2025: wind is now Europe's largest fleet by capacity"),
         ],
         credit="Dot area = capacity · rings = closed plants · plants ≥ 1 MW, rooftop solar and long-gone early plants not shown · "
-               "Data: powerplantmatching (PyPSA), IAEA PRIS, WRI"),
+               "Data: powerplantmatching (PyPSA), IAEA PRIS, WRI",
+        # long cut (PACE >= 2.5): its own timeline in seconds and "headline | context" captions
+        keys_long=[(1900.0, 0.0), (1950.0, 24.0), (1975.0, 50.0), (2000.0, 82.0), (T_END, 160.0)],
+        captions_long=[
+            (1900.2, 0, "hydro", "1900: electricity is local | Small hydro stations power nearby towns and factories. There is no grid to carry it further."),
+            (1910, 0, "hydro", "First came water | Mountain rivers are the cheapest power there is. The Alps, the Pyrenees and Scandinavia electrify first."),
+            (1925, 0, "hydro", "The 1920s: the grid arrives | High-voltage lines begin to link regions, so power stations no longer have to sit next to their customers."),
+            (1939, 0, "coal", "1939–1945 | War stops most building. The reconstruction that follows runs largely on coal."),
+            (1950, 0, "coal", "Then coal, on top of the coalfields | The Ruhr, Silesia, the English Midlands. It is cheaper to move electricity than to move coal."),
+            (1956, 0, "nuclear", "1956: Calder Hall, England | The first nuclear station to feed a national grid at industrial scale. Britain builds a fleet of small gas-cooled reactors."),
+            (1960, 0, "hydro", "By 1960, 38% of today's hydro already exists | The best valleys are dammed early. From here hydro grows slowly."),
+            (1965, 0, "coal", "The 1960s: bigger and bigger | Electricity demand roughly doubles every decade, and power stations grow with it."),
+            (1973, 0, "gas", "1973: the oil shock | Oil prices quadruple in months. Governments look for power that does not depend on imported oil."),
+            (1977.5, 0, "nuclear", "France switches on {fr} reactors in 14 years | The Messmer plan, 1977 to 1990. Nothing else on this map happens that fast until solar in the 2020s."),
+            (1986.3, 0, "nuclear", "April 1986: Chernobyl | Italy votes to close its reactors. Across Western Europe, new orders dry up."),
+            (1990, 0, "gas", "The dash for gas | North Sea gas, opened-up markets and efficient new turbines: 78 GW of gas plants in 1990, 220 GW by 2010."),
+            (2000, 0, "wind", "2000: Germany guarantees a price for green power | Wind farms spread across northern Germany, Denmark and Spain."),
+            (2005, 0, "coal", "2005: the EU puts a price on carbon | Every tonne of CO₂ from a power station now needs a permit. For years the price stays low."),
+            (2009, 0, "solar", "Solar's first boom | Generous tariffs in Germany, Italy, Spain and Czechia. Over the next decade panel prices fall by more than 80%."),
+            (2011.2, 0, "nuclear", "March 2011: Fukushima | Germany shuts 8 reactors within days and decides to close the rest."),
+            (2014.2, 0, "wind", "Wind moves offshore | The North Sea becomes Europe's biggest building site for power."),
+            (2018, 0, "coal", "Coal starts to close | A rising carbon price and cheap renewables push old plants into losses. More than a third of the fleet has shut since 2010."),
+            (2022.0, 0, "solar", "2022: the gas crisis | Russia cuts its pipeline gas. Europe answers with record solar building."),
+            (2024.0, 0, "coal", "September 2024: Britain closes its last coal plant | The country where coal power began ran on it for 142 years."),
+            (2025.4, 2026, "wind", "2025: wind is Europe's largest fleet by capacity | Capacity is not output: over a year, a GW of wind produces about a third of what a GW of nuclear does."),
+        ]),
     "nuclear": dict(
         out="europe_nuclear_age", title="Europe's nuclear age",
         subtitle="Every power reactor, from the day it started to the day it shut",
@@ -157,7 +182,8 @@ SHOW = CFG["fuels"]
 
 # ------------------------------------------------------------------ timeline
 PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline; 1.0 = the original fast cut
-KEYS = [(y, sec * PACE) for y, sec in CFG["keys"]]
+LONG = PACE >= 2.5 and "keys_long" in CFG
+KEYS = CFG["keys_long"] if LONG else [(y, sec * PACE) for y, sec in CFG["keys"]]
 T0 = KEYS[0][0]
 INTRO = int(1.6 * FPS)            # final picture shown first (the thumbnail), then rewind
 XFADE = int(0.7 * FPS)
@@ -179,7 +205,7 @@ def frame_of(year):
 
 
 # each caption stays up until the next one takes over, so nothing flashes by
-_c = CFG["captions"]
+_c = CFG["captions_long"] if LONG else CFG["captions"]
 CAPTIONS = [(y0, (_c[i + 1][0] if i + 1 < len(_c) else y1), fu, txt) for i, (y0, y1, fu, txt) in enumerate(_c)]
 
 
@@ -308,6 +334,7 @@ F_NUM = font("InterDisplay-SemiBold", 29)
 F_UNIT = font("Inter-Regular", 14)
 F_BIG = font("InterDisplay-SemiBold", 40)
 F_TINY = font("Inter-Regular", 11)
+F_BODY = font("Inter-Regular", 21.5)
 F_YEARW = font("InterDisplay-ExtraBold", 150)
 F_LABW = font("Inter-Medium", 19)
 N_PLANTS = int(round(len(d) / 1000) * 1000)
@@ -425,16 +452,20 @@ def overlay_wide(dr, year):
             a = max(0, min(1, (fr_now - fr0) / 12, (fr1 - fr_now) / 9 if fr1 < RUN - 1 else 1))
             if year >= T_END - 0.01:
                 a = 1
-            lines = wrapn(dr, txt.format(fr=FR_N), F_CAP, P(WD - 20))
-            cy_ = 412
+            head, _, body = txt.format(fr=FR_N).partition(" | ")
+            lines = wrapn(dr, head, F_CAP, P(WD - 20))
+            cy_ = 404
             dr.rounded_rectangle((P(X), P(cy_ + 5), P(X + 6), P(cy_ + 33 + 39 * (len(lines) - 1))), radius=P(3),
                                  fill=tuple(int(c * 255) for c in RGB[fu]) + (int(255 * a),))
             for j, line in enumerate(lines):
                 dr.text((P(X + 18), P(cy_ + 39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
+            by = cy_ + 39 * len(lines) + 12
+            for line in (wrapn(dr, body, F_BODY, P(WD - 20)) if body else []):
+                dr.text((P(X + 18), P(by)), line, font=F_BODY, fill=INK2 + (int(255 * a),)); by += 29
     if CFG["footer"] == "board":
         k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
         for i, f in enumerate(FUELS):
-            ry = 628 + i * 52
+            ry = 668 + i * 47
             col = tuple(int(c * 255) for c in RGB[f])
             dr.ellipse((P(X), P(ry - 6), P(X + 12), P(ry + 6)), fill=col + (255,))
             dr.text((P(X + 22), P(ry)), LABEL[f], font=F_LABW, fill=INK2, anchor="lm")
@@ -484,7 +515,7 @@ def overlay(year, cap_alpha_override=None):
             if year >= T_END - 0.01:
                 a = 1
             a = max(0, a)
-            txt = txt.format(fr=FR_N)
+            txt = txt.format(fr=FR_N).split(" | ")[0]
             x, y = P(41), P(cap_y)
             lines = wrap(dr, txt, F_CAP, P(1080 - 41 - 17 - (150 if T_END > 2026 else 40)))
             dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3),

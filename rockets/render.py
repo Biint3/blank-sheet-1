@@ -45,6 +45,7 @@ Y_LAST = int(d.year.max())
 KEYS = [(T0, 0.0), (1965.0, 4.5), (1991.0, 15.0), (2015.0, 24.0), (T_END, 39.5)]
 PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline
 KEYS = [(y, sec * PACE) for y, sec in KEYS]
+LONG = PACE >= 2.5
 INTRO, XFADE, HOLD0 = int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS)
 RUN, OUTRO = int(KEYS[-1][1] * FPS), int(5.5 * FPS)
 RUN0 = INTRO + XFADE + HOLD0
@@ -94,6 +95,33 @@ CAPTIONS = [
     (2024, 2025.95, "spx", "2025: SpaceX alone flies {spx} times, more than the whole world in any year before 2022"),
     (2026.15, 2028, "cn", "{ylast}: {nlast} launches by {last}. Four in five are American or Chinese"),
 ]
+CAPTIONS_LONG = [
+    (1957.76, 0, "ru", "4 October 1957: Sputnik | An 84 kg sphere, launched from Baikonur in Soviet Kazakhstan. The space age begins."),
+    (1959.3, 0, "us", "1958: Explorer 1 | The first American satellite. NASA is founded the same year."),
+    (1961.3, 0, "ru", "April 1961: Yuri Gagarin | The first human in orbit, on a Vostok rocket from Baikonur."),
+    (1963, 0, "us", "The space race | From 3 launches in 1957 to 100 in 1964. Many of them carry spy satellites."),
+    (1967, 0, "ru", "1967: {rec} launches | A record that will stand for 54 years."),
+    (1969.5, 0, "us", "July 1969: Apollo 11 | A Saturn V from Cape Canaveral sends the first people to the Moon."),
+    (1972, 0, "ru", "The first space stations | Salyut 1 in 1971, Skylab in 1973."),
+    (1975.5, 0, "ru", "The USSR flies 90 rockets a year | Its satellites last weeks or months, so it keeps replacing them. Half fly from Plesetsk, near the Arctic Circle."),
+    (1981.3, 0, "us", "April 1981: the Space Shuttle | The first reusable crewed spacecraft. It flies 135 missions in 30 years."),
+    (1986.1, 0, "us", "January 1986: Challenger | The shuttle is grounded for almost three years."),
+    (1988.6, 0, "eu", "Europe's Ariane wins commercial customers | Launched from Kourou in French Guiana, close to the equator."),
+    (1992, 0, "ru", "After the Soviet collapse, Russia flies a third as often | Launches fall from about 90 a year to under 30."),
+    (1998.9, 0, "ru", "November 1998: the International Space Station | Assembly starts with a Russian Proton launch from Baikonur."),
+    (2003.8, 0, "cn", "October 2003: China's first astronaut | Yang Liwei, launched from Jiuquan. China is the third country to send people to orbit."),
+    (2006.3, 0, "eu", "2004: 54 launches, the fewest since 1961 | The quietest years of the space age."),
+    (2008.75, 0, "spx", "September 2008: Falcon 1 | On its fourth attempt, SpaceX reaches orbit with a privately developed rocket."),
+    (2011.5, 0, "us", "July 2011: the last Shuttle flight | For nine years American astronauts ride Russian Soyuz rockets."),
+    (2015.97, 0, "spx", "December 2015: a booster flies back and lands | Reuse changes what a launch costs."),
+    (2017.2, 0, "cn", "China overtakes Russia | It has flown more often than Russia in every year since 2018."),
+    (2019.4, 0, "spx", "May 2019: the first 60 Starlink satellites | Reused rockets, and satellites by the thousand."),
+    (2021.5, 0, "spx", "2021: the 1967 record finally falls | 146 launches."),
+    (2024, 0, "spx", "2025: SpaceX alone flies {spx} times | More than the whole world managed in any year before 2022."),
+    (2026.15, 2028, "cn", "{ylast}: {nlast} launches by {last} | Four in five are American or Chinese."),
+]
+if LONG:
+    CAPTIONS = CAPTIONS_LONG
 CAPTIONS = [(c[0], (CAPTIONS[i + 1][0] if i + 1 < len(CAPTIONS) else c[1]), c[2], c[3]) for i, c in enumerate(CAPTIONS)]   # held until the next
 LABELS = [  # site, dx, dy (1080 units), anchor
     ("Cape Canaveral", 10, 4, "lm"), ("Vandenberg", -9, 8, "rm"), ("Baikonur", 9, 9, "lm"), ("Plesetsk", 9, -7, "lm"),
@@ -200,6 +228,7 @@ F_AX, F_BIG, F_NUM = font("Inter-Regular", 14), font("InterDisplay-SemiBold", 54
 F_SITE = font("Inter-Medium", 12.5)
 P = lambda v: int(round(v * SC))
 F_CAPL = font("Inter-Medium", 22)
+F_BODY = font("Inter-Regular", 22)
 
 def wrap(dr, txt, fnt, maxw):
     """One line if it fits, otherwise the most balanced two-line break."""
@@ -216,11 +245,15 @@ def wrap(dr, txt, fnt, maxw):
 
 
 def draw_caption(dr, txt, col, a, scenario=False):
-    x, y = P(HX + 1), P(128)
+    txt, _, body = txt.partition(" | ")              # "headline | context": context is shown in the 16:9 long cut
+    x, y = P(HX + 1), P(128 if not (WIDE and LONG) else 120)
     lines = wrap(dr, txt, F_CAP, P(CAP_W or 1080 - 41 - 17 - (150 if scenario else 40)))
     dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3), fill=col + (int(255 * a),))
     for j, line in enumerate(lines):
         dr.text((x + P(18), y + P(39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
+    by = y + P(39 * len(lines) + 4)
+    for line in (wrap(dr, body, F_BODY, P(CAP_W)) if body and WIDE else []):
+        dr.text((x + P(18), by), line, font=F_BODY, fill=INK2 + (int(255 * a),)); by += P(28)
 
 
 CX0, CX1, CY0, CY1 = (1300, 1700, 250, 968) if WIDE else (40, 846, 800, 1268)
