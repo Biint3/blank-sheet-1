@@ -13,12 +13,12 @@ from pyproj import Transformer
 from scipy import ndimage as ndi
 
 sys.path.insert(0, os.path.dirname(__file__))
-from frame import W, H, X0, X1, Y0, Y1, NODATA
+from frame import W, H, X0, X1, Y0, Y1, NODATA, WIDE
 
 Z = 6
 FULL = os.environ.get("FULL") == "1"      # FULL=1: no "no data" shading for European countries (nuclear map)
 ND = (NODATA - {"RUS", "BLR", "ARM", "GEO", "AZE"}) if FULL else NODATA
-OUTF = "data/base_full.npz" if FULL else "data/base.npz"
+OUTF = ("data/base_full" if FULL else "data/base") + ("_wide" if WIDE else "") + ".npz"
 RAW = "data/raw"
 TILES = f"{RAW}/tiles"
 os.makedirs(TILES, exist_ok=True)

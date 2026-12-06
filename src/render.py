@@ -10,9 +10,9 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
 
 sys.path.insert(0, os.path.dirname(__file__))
-from frame import W, H, X0, X1, Y0, Y1
+from frame import W, H, X0, X1, Y0, Y1, WIDE
 
-S = W / 1080                      # layout is specified in 1080x1350 units
+S = H / 1080 if WIDE else W / 1080  # layout units: 1080x1350 (portrait) or 1920x1080 (wide)
 FPS = 30
 PAD = 96
 HANDLE = os.environ.get("HANDLE", "")
@@ -201,7 +201,10 @@ d = pd.read_csv(CFG["plants"])
 d = d[d.fuel.isin(SHOW)]
 d["px"] = (d.x - X0) / (X1 - X0) * W
 d["py"] = (Y1 - d.y) / (Y1 - Y0) * H
-d = d[(d.px > -20) & (d.px < W + 20) & (d.py > -20) & (d.py < 1228 * S)].reset_index(drop=True)   # nothing under the footer
+if WIDE:
+    d = d[(d.px > 0.36 * W) & (d.px < W + 20) & (d.py > -20) & (d.py < H + 20)].reset_index(drop=True)   # nothing under the text panel
+else:
+    d = d[(d.px > -20) & (d.px < W + 20) & (d.py > -20) & (d.py < 1228 * S)].reset_index(drop=True)   # nothing under the footer
 t_in = d.t_in.values
 t_out = np.where(np.isnan(d.t_out.values), 1e9, d.t_out.values)
 cap = d.cap.values
@@ -274,14 +277,18 @@ def stamp(layer, idxs, sprites, weights):
 
 
 # ------------------------------------------------------------------ base + text
-base = np.load(CFG["base"])["rgb"]
+base = np.load(CFG["base"].replace(".npz", "_wide.npz") if WIDE else CFG["base"])["rgb"]
 # scrims for header / footer
 yy = np.arange(H)[:, None] / S
 top = np.clip(1 - (yy - 120) / 130, 0, 1) ** 1.3 * 0.72
 bot = np.clip((yy - 1205) / 60, 0, 1) ** 1.3 * 0.92
 BG = np.array([0.030, 0.038, 0.054], np.float32)
-base = base * (1 - top[..., None]) + BG * top[..., None]
-base = base * (1 - bot[..., None]) + BG * bot[..., None]
+if WIDE:
+    side = (np.clip(1 - (np.arange(W)[None, :] / S - 560) / 300, 0, 1) ** 1.2 * 0.86)[..., None]
+    base = base * (1 - side) + BG * side
+else:
+    base = base * (1 - top[..., None]) + BG * top[..., None]
+    base = base * (1 - bot[..., None]) + BG * bot[..., None]
 base = base.astype(np.float32)
 
 FD = "/usr/share/fonts/opentype/inter/"
@@ -301,6 +308,8 @@ F_NUM = font("InterDisplay-SemiBold", 29)
 F_UNIT = font("Inter-Regular", 14)
 F_BIG = font("InterDisplay-SemiBold", 40)
 F_TINY = font("Inter-Regular", 11)
+F_YEARW = font("InterDisplay-ExtraBold", 150)
+F_LABW = font("Inter-Medium", 19)
 N_PLANTS = int(round(len(d) / 1000) * 1000)
 
 
@@ -347,20 +356,20 @@ def footer_focus(dr, year):
         for i, f in zip(idx, SHOW):
             tiles.append((f"{TS[i, k]:.0f}", "GW", LABEL[f].lower(), f))
         tiles.append((f"{sum(TS_N[i, k] for i in idx):,.0f}", "", CFG["noun"], None))
-    x = 40
+    x, ty, step = (60, 650, 190) if WIDE else (40, 1238, 158)
     for num, unit, lab, fu in tiles:
-        dr.text((P(x), P(1238)), num, font=F_BIG, fill=INK, features=["tnum"])
+        dr.text((P(x), P(ty)), num, font=F_BIG, fill=INK, features=["tnum"])
         wn = dr.textlength(num, font=F_BIG, features=["tnum"]) / S
         if unit:
-            dr.text((P(x + wn + 5), P(1257)), unit, font=F_LAB, fill=INK3)
+            dr.text((P(x + wn + 5), P(ty + 19)), unit, font=F_LAB, fill=INK3)
         lx = x
         if fu:
-            dr.ellipse((P(x), P(1289), P(x + 9), P(1298)), fill=tuple(int(c * 255) for c in RGB[fu]) + (255,))
+            dr.ellipse((P(x), P(ty + 51), P(x + 9), P(ty + 60)), fill=tuple(int(c * 255) for c in RGB[fu]) + (255,))
             lx = x + 15
-        dr.text((P(lx), P(1293.5)), lab, font=F_LAB, fill=INK2, anchor="lm")
-        x += 158
+        dr.text((P(lx), P(ty + 55.5)), lab, font=F_LAB, fill=INK2, anchor="lm")
+        x += step
     # chart
-    cx0, cx1, cy0, cy1 = 540, 1040, 1232, 1300
+    cx0, cx1, cy0, cy1 = (60, 610, 800, 940) if WIDE else (540, 1040, 1232, 1300)
     span = X_END - T0
     dr.line((P(cx0), P(cy1), P(cx1), P(cy1)), fill=(255, 255, 255, 46), width=max(1, P(0.6)))
     ymax = max(TS[i].max() for i in idx)
@@ -383,14 +392,79 @@ def footer_focus(dr, year):
         xn = cx0 + (2026 - T0) / span * (cx1 - cx0)
         dr.line((P(xn), P(cy0), P(xn), P(cy1)), fill=(255, 255, 255, 150), width=max(1, P(0.8)))
         dr.text((P(xn + 4), P(cy0 + 9)), "scenario", font=F_TINY, fill=INK2, anchor="ls")
-        dr.rounded_rectangle((P(936), P(134), P(1040), P(162)), radius=P(4), outline=(255, 240, 90, 255), width=max(1, P(1.2)))
-        dr.text((P(988), P(148.5)), "SCENARIO", font=F_UNIT, fill=(255, 240, 90, 255), anchor="mm")
+        px0, py0 = (470, 262) if WIDE else (936, 134)
+        dr.rounded_rectangle((P(px0), P(py0), P(px0 + 104), P(py0 + 28)), radius=P(4), outline=(255, 240, 90, 255), width=max(1, P(1.2)))
+        dr.text((P(px0 + 52), P(py0 + 14.5)), "SCENARIO", font=F_UNIT, fill=(255, 240, 90, 255), anchor="mm")
+
+
+def wrapn(dr, txt, fnt, maxw):
+    """Greedy wrap into as many lines as needed."""
+    lines, line = [], ""
+    for w in txt.split(" "):
+        t = (line + " " + w).strip()
+        if line and dr.textlength(t, font=fnt) > maxw:
+            lines.append(line); line = w
+        else:
+            line = t
+    return lines + [line]
+
+
+def overlay_wide(dr, year):
+    """16:9 layout: everything sits in a 560-unit column over the Atlantic."""
+    X, WD = 60, 570
+    y = 44
+    for line in wrapn(dr, CFG["title"], F_TITLE, P(WD)):
+        dr.text((P(X), P(y)), line, font=F_TITLE, fill=INK); y += 52
+    y += 8
+    for line in wrapn(dr, CFG["subtitle"].format(n=N_PLANTS), F_SUB, P(WD)):
+        dr.text((P(X + 1), P(y)), line, font=F_SUB, fill=INK2); y += 29
+    dr.text((P(X - 5), P(222)), str(int(min(year, int(T_END)))), font=F_YEARW, fill=INK, features=["tnum"])
+    for y0, y1, fu, txt in CAPTIONS:
+        if y0 <= year <= y1:
+            fr_now, fr0, fr1 = frame_of(year), frame_of(y0), frame_of(y1)
+            a = max(0, min(1, (fr_now - fr0) / 12, (fr1 - fr_now) / 9 if fr1 < RUN - 1 else 1))
+            if year >= T_END - 0.01:
+                a = 1
+            lines = wrapn(dr, txt.format(fr=FR_N), F_CAP, P(WD - 20))
+            cy_ = 412
+            dr.rounded_rectangle((P(X), P(cy_ + 5), P(X + 6), P(cy_ + 33 + 39 * (len(lines) - 1))), radius=P(3),
+                                 fill=tuple(int(c * 255) for c in RGB[fu]) + (int(255 * a),))
+            for j, line in enumerate(lines):
+                dr.text((P(X + 18), P(cy_ + 39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
+    if CFG["footer"] == "board":
+        k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
+        for i, f in enumerate(FUELS):
+            ry = 628 + i * 52
+            col = tuple(int(c * 255) for c in RGB[f])
+            dr.ellipse((P(X), P(ry - 6), P(X + 12), P(ry + 6)), fill=col + (255,))
+            dr.text((P(X + 22), P(ry)), LABEL[f], font=F_LABW, fill=INK2, anchor="lm")
+            sx0, sx1, sh = 215, 470, 34
+            xs = sx0 + (TS_T[:k + 1] - T0) / (2026 - T0) * (sx1 - sx0)
+            ys = ry + 14 - TS[i, :k + 1] / TS_MAX * sh
+            dr.line((P(sx0), P(ry + 14), P(sx1), P(ry + 14)), fill=(255, 255, 255, 38), width=max(1, P(0.6)))
+            if k > 0:
+                pts = [(a_ * S, b_ * S) for a_, b_ in zip(xs, ys)]
+                dr.polygon([(P(sx0), P(ry + 14))] + pts + [(pts[-1][0], P(ry + 14))], fill=col + (70,))
+                dr.line(pts, fill=col + (255,), width=P(1.6), joint="curve")
+            num = f"{TS[i, k]:.0f}"
+            dr.text((P(X + WD - 36), P(ry + 1)), num, font=F_NUM, fill=INK, anchor="rm", features=["tnum"])
+            dr.text((P(X + WD - 31), P(ry + 4)), "GW", font=F_UNIT, fill=INK3, anchor="lm")
+    else:
+        footer_focus(dr, year)
+    yc = 1010
+    for line in wrapn(dr, CFG["credit"], F_TINY, P(WD)):
+        dr.text((P(X), P(yc)), line, font=F_TINY, fill=INK3); yc += 15
+    if HANDLE:
+        dr.text((P(1880), P(1050)), HANDLE, font=F_LAB, fill=INK2, anchor="ra")
 
 
 def overlay(year, cap_alpha_override=None):
     """Transparent RGBA text layer for a given data year."""
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
+    if WIDE:
+        overlay_wide(dr, year)
+        return im
     # --- header
     dr.text((P(40), P(34)), CFG["title"], font=F_TITLE, fill=INK)
     sub = CFG["subtitle"].format(n=N_PLANTS)
@@ -555,4 +629,4 @@ if __name__ == "__main__":
     elif mode == "range":
         render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     elif mode == "info":
-        print(N_FRAMES, CFG["out"], N_FRAMES / FPS, len(d), FR_N)
+        print(N_FRAMES, CFG["out"] + ("_wide" if WIDE else "") + ("_long" if PACE >= 2.5 else ""), N_FRAMES / FPS, len(d), FR_N)

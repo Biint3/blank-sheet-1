@@ -13,11 +13,20 @@ from scipy import ndimage as ndi
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "world"))
 from geo import W, MAP_H, X0, X1, Y0, Y1
 
-H = W * 5 // 4
-S = W / 1080
+S = W / 1080                              # scale of the map render (always 2160 px wide)
 FPS = 30
 HANDLE = os.environ.get("HANDLE", "")
-MAP_Y = int(204 * S)
+WIDE = os.environ.get("LAYOUT") == "wide"      # 16:9 for LinkedIn / YouTube: map left, chart right
+if WIDE:
+    CW, CH, SC = 2560, 1440, 1440 / 1080       # canvas; layout units are 1920x1080
+    HX, YEAR_X, CAP_W, CNT, CRED, PILL = 60, 1862, 1480, (60, 806), (60, 1046), (1436, 58)
+    MAP_X, MAP_Y, MAP_WPX = int(40 * SC), int(232 * SC), int(1200 * SC)
+else:
+    CW, CH, SC = W, W * 5 // 4, W / 1080       # layout units are 1080x1350
+    HX, YEAR_X, CAP_W, CNT, CRED, PILL = 40, 1042, 0, (40, 688), (40, 1334), (936, 130)
+    MAP_X, MAP_Y, MAP_WPX = 0, int(204 * SC), W
+MAP_HPX = round(MAP_H * MAP_WPX / W)
+MAP_K = MAP_WPX / W                            # map render px -> canvas px
 PAD = 120
 
 CAT = ["ru", "us", "spx", "cn", "eu", "row"]                 # stack order, bottom -> top
@@ -183,13 +192,13 @@ def map_image(rf):
 
 
 FD = "/usr/share/fonts/opentype/inter/"
-font = lambda name, size: ImageFont.truetype(FD + name + ".otf", int(round(size * S)))
+font = lambda name, size: ImageFont.truetype(FD + name + ".otf", int(round(size * SC)))
 F_TITLE, F_SUB, F_YEAR = font("InterDisplay-Bold", 43), font("Inter-Regular", 22), font("InterDisplay-ExtraBold", 92)
 F_CAP, F_TINY = font("Inter-SemiBold", 30), font("Inter-Regular", 11)
 F_CAPS = font("Inter-Medium", 17)
 F_AX, F_BIG, F_NUM = font("Inter-Regular", 14), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 20)
 F_SITE = font("Inter-Medium", 12.5)
-P = lambda v: int(round(v * S))
+P = lambda v: int(round(v * SC))
 F_CAPL = font("Inter-Medium", 22)
 
 def wrap(dr, txt, fnt, maxw):
@@ -207,14 +216,14 @@ def wrap(dr, txt, fnt, maxw):
 
 
 def draw_caption(dr, txt, col, a, scenario=False):
-    x, y = P(41), P(128)
-    lines = wrap(dr, txt, F_CAP, P(1080 - 41 - 17 - (150 if scenario else 40)))
+    x, y = P(HX + 1), P(128)
+    lines = wrap(dr, txt, F_CAP, P(CAP_W or 1080 - 41 - 17 - (150 if scenario else 40)))
     dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3), fill=col + (int(255 * a),))
     for j, line in enumerate(lines):
         dr.text((x + P(18), y + P(39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
 
 
-CX0, CX1, CY0, CY1 = 40, 846, 800, 1268
+CX0, CX1, CY0, CY1 = (1300, 1700, 250, 968) if WIDE else (40, 846, 800, 1268)
 YMAX = 350
 BW = (CX1 - CX0) / len(years)
 
@@ -224,12 +233,12 @@ def cy(v):
 
 
 def overlay(year, rf):
-    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    im = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
-    dr.text((P(40), P(34)), "Liftoff", font=F_TITLE, fill=INK)
-    dr.text((P(41), P(88)), f"Every orbital launch since Sputnik: {len(d):,} rockets, {len(sites)} launch sites",
+    dr.text((P(HX), P(34)), "Liftoff", font=F_TITLE, fill=INK)
+    dr.text((P(HX + 1), P(88)), f"Every orbital launch since Sputnik: {len(d):,} rockets, {len(sites)} launch sites",
             font=F_SUB, fill=INK2)
-    dr.text((P(1042), P(20)), str(int(min(year, Y_LAST + 0.999))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
+    dr.text((P(YEAR_X), P(20)), str(int(min(year, Y_LAST + 0.999))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     for y0, y1, r, txt in CAPTIONS:
         if y0 <= year <= y1:
             fn, fa, fb_ = frame_of(year), frame_of(y0), frame_of(min(y1, T_END))
@@ -246,24 +255,25 @@ def overlay(year, rf):
         if rf >= first:
             a = int(210 * min(1, (rf - first) / 15))
             n = int((done & (sidx == s)).sum())
-            r = (R_SITE * math.sqrt(n) + 0.8) / S
+            r = (R_SITE * math.sqrt(n) + 0.8) * MAP_K / SC
             ox = dx + math.copysign(r, dx) if abs(dx) > 5 else dx
             oy = dy + math.copysign(r, dy) if abs(dy) > 8 else dy
-            dr.text(((sx[s] - PAD) + P(ox), MAP_Y + (sy[s] - PAD) + P(oy)), name, font=F_SITE, fill=INK2 + (a,), anchor=anc,
+            dr.text((MAP_X + (sx[s] - PAD) * MAP_K + P(ox), MAP_Y + (sy[s] - PAD) * MAP_K + P(oy)), name, font=F_SITE, fill=INK2 + (a,), anchor=anc,
                     stroke_width=P(1.2), stroke_fill=(10, 12, 16, int(a * 0.8)))
     # ---------------- chart: launches per year
     total = int(done.sum())
-    dr.text((P(40), P(688)), f"{total:,}", font=F_BIG, fill=INK, features=["tnum"])
-    wn = dr.textlength(f"{total:,}", font=F_BIG, features=["tnum"]) / S
-    dr.text((P(40 + wn + 10), P(700)), "launches so far", font=F_CAPL, fill=INK2)
+    dr.text((P(CNT[0]), P(CNT[1])), f"{total:,}", font=F_BIG, fill=INK, features=["tnum"])
+    wn = dr.textlength(f"{total:,}", font=F_BIG, features=["tnum"]) / SC
+    dr.text((P(CNT[0] + wn + 10), P(CNT[1] + 12)), "launches so far", font=F_CAPL, fill=INK2)
     okd = done & ok
+    RX = 1240 if WIDE else 1040
     sats = f"{int(NPAY[okd].sum()):,}"
-    dr.text((P(1040), P(688)), sats, font=F_BIG, fill=INK, features=["tnum"], anchor="ra")
-    ws = dr.textlength(sats, font=F_BIG, features=["tnum"]) / S
-    dr.text((P(1040 - ws - 10), P(700)), "satellites and spacecraft sent up", font=F_CAPL, fill=INK2, anchor="ra")
+    dr.text((P(RX), P(CNT[1])), sats, font=F_BIG, fill=INK, features=["tnum"], anchor="ra")
+    ws = dr.textlength(sats, font=F_BIG, features=["tnum"]) / SC
+    dr.text((P(RX - ws - 10), P(CNT[1] + 12)), "satellites and spacecraft sent up", font=F_CAPL, fill=INK2, anchor="ra")
     if NSTAR[okd].sum() > 0:
-        dr.text((P(1040 - ws - 10), P(727)), f"{int(NSTAR[okd].sum()):,} of them Starlink", font=F_AX, fill=INK3, anchor="ra")
-    dr.text((P(40 + wn + 10), P(727)), "each spark = one launch · grey = failure",
+        dr.text((P(RX - ws - 10), P(CNT[1] + 39)), f"{int(NSTAR[okd].sum()):,} of them Starlink", font=F_AX, fill=INK3, anchor="ra")
+    dr.text((P(CNT[0] + wn + 10), P(CNT[1] + 39)), "each spark = one launch · grey = failure",
             font=F_AX, fill=INK3)
     for gv in (100, 200, 300):
         dr.line((P(CX0), P(cy(gv)), P(CX1), P(cy(gv))), fill=(255, 255, 255, 22), width=max(1, P(0.5)))
@@ -301,27 +311,34 @@ def overlay(year, rf):
         dr.text((P(CX0 + (2003 - 1957) * BW), yv - P(6)), f"1967 record: {REC67}", font=F_AX, fill=INK2 + (a,), anchor="ms")
     # legend with running totals
     cum = np.bincount(cat[done], minlength=len(CAT))
-    ly = 830
+    ly = CY0 + 30
     for name in ["spx", "cn", "us", "ru", "eu", "row"]:
         c = CAT.index(name)
         a = 255 if cum[c] > 0 else 70
-        dr.rounded_rectangle((P(896), P(ly - 5), P(906), P(ly + 5)), radius=P(2), fill=RGB8[name] + (a,))
-        dr.text((P(914), P(ly - 10)), f"{cum[c]:,}", font=F_NUM, fill=INK + (a,), anchor="lm", features=["tnum"])
-        dr.text((P(914), P(ly + 12)), NAME[name], font=F_AX, fill=INK2 + (a,), anchor="lm")
+        dr.rounded_rectangle((P(CX1 + 50), P(ly - 5), P(CX1 + 60), P(ly + 5)), radius=P(2), fill=RGB8[name] + (a,))
+        dr.text((P(CX1 + 68), P(ly - 10)), f"{cum[c]:,}", font=F_NUM, fill=INK + (a,), anchor="lm", features=["tnum"])
+        dr.text((P(CX1 + 68), P(ly + 12)), NAME[name], font=F_AX, fill=INK2 + (a,), anchor="lm")
         ly += 50
-    dr.text((P(40), P(1334)), "Orbital and deep-space launch attempts, by launch date · glow = launches from that site, coloured by who flies there now · "
+    dr.text((P(CRED[0]), P(CRED[1])), "Orbital and deep-space launch attempts, by launch date · glow = launches from that site, coloured by who flies there now · "
             "Data: Jonathan McDowell, GCAT (planet4589.org)", font=F_TINY, fill=INK3)
     if HANDLE:
-        dr.text((P(1040), P(1318)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
+        dr.text((P(1880 if WIDE else 1040), P(CRED[1] - 16)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
     return im
 
 
 def frame(rf, year):
-    img = np.empty((H, W, 3), np.float32); img[:] = BG
+    img = np.empty((CH, CW, 3), np.float32); img[:] = BG
     m = map_image(rf)
+    # soften the map band's top and bottom edges into the background
     yy = np.arange(MAP_H)[:, None, None] / S
     fade = np.clip(yy / 26, 0, 1) * np.clip((MAP_H / S - yy) / 26, 0, 1)
-    img[MAP_Y:MAP_Y + MAP_H] = m * fade + BG * (1 - fade)
+    m = m * fade + BG * (1 - fade)
+    if WIDE:
+        xx = np.arange(W)[None, :, None] / S
+        fx = np.clip(xx / 26, 0, 1) * np.clip((W / S - xx) / 26, 0, 1)
+        m = m * fx + BG * (1 - fx)
+        m = np.asarray(Image.fromarray((np.clip(m, 0, 1) * 255 + 0.5).astype(np.uint8)).resize((MAP_WPX, MAP_HPX), Image.LANCZOS), np.float32) / 255
+    img[MAP_Y:MAP_Y + MAP_HPX, MAP_X:MAP_X + MAP_WPX] = m
     im = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).convert("RGBA")
     im.alpha_composite(overlay(year, rf))
     return im.convert("RGB")
@@ -354,4 +371,4 @@ if __name__ == "__main__":
     elif mode == "range":
         render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     else:
-        print(N_FRAMES, "liftoff", W, H)
+        print(N_FRAMES, "liftoff" + ("_wide" if WIDE else "") + ("_long" if PACE >= 2.5 else ""), CW, CH)

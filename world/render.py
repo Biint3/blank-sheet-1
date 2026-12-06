@@ -13,11 +13,20 @@ from scipy import ndimage as ndi
 sys.path.insert(0, os.path.dirname(__file__))
 from geo import W, MAP_H, X0, X1, Y0, Y1
 
-H = W * 5 // 4
-S = W / 1080
+S = W / 1080                              # scale of the map render (always 2160 px wide)
 FPS = 30
 HANDLE = os.environ.get("HANDLE", "")
-MAP_Y = int(204 * S)                      # top of the map band in the frame
+WIDE = os.environ.get("LAYOUT") == "wide"      # 16:9 for LinkedIn / YouTube: map left, chart right
+if WIDE:
+    CW, CH, SC = 2560, 1440, 1440 / 1080       # canvas; layout units are 1920x1080
+    HX, YEAR_X, CAP_W, CNT, CRED, PILL = 60, 1862, 1480, (60, 806), (60, 1046), (1436, 58)
+    MAP_X, MAP_Y, MAP_WPX = int(40 * SC), int(232 * SC), int(1200 * SC)
+else:
+    CW, CH, SC = W, W * 5 // 4, W / 1080       # layout units are 1080x1350
+    HX, YEAR_X, CAP_W, CNT, CRED, PILL = 40, 1042, 0, (40, 688), (40, 1334), (936, 130)
+    MAP_X, MAP_Y, MAP_WPX = 0, int(204 * SC), W
+MAP_HPX = round(MAP_H * MAP_WPX / W)
+MAP_K = MAP_WPX / W                            # map render px -> canvas px
 PAD = 80
 
 REG = ["na", "we", "ee", "ea", "row", "cn"]          # stack order, bottom -> top
@@ -188,11 +197,11 @@ def map_image(rf):
 
 
 FD = "/usr/share/fonts/opentype/inter/"
-font = lambda name, size: ImageFont.truetype(FD + name + ".otf", int(round(size * S)))
+font = lambda name, size: ImageFont.truetype(FD + name + ".otf", int(round(size * SC)))
 F_TITLE, F_SUB, F_YEAR = font("InterDisplay-Bold", 43), font("Inter-Regular", 22), font("InterDisplay-ExtraBold", 92)
 F_CAP, F_LAB, F_TINY = font("Inter-SemiBold", 30), font("Inter-Medium", 16.5), font("Inter-Regular", 11)
 F_AX, F_BIG, F_NUM = font("Inter-Regular", 14), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 20)
-P = lambda v: int(round(v * S))
+P = lambda v: int(round(v * SC))
 F_CAPL = font("Inter-Medium", 22)
 
 def wrap(dr, txt, fnt, maxw):
@@ -210,14 +219,14 @@ def wrap(dr, txt, fnt, maxw):
 
 
 def draw_caption(dr, txt, col, a, scenario=False):
-    x, y = P(41), P(128)
-    lines = wrap(dr, txt, F_CAP, P(1080 - 41 - 17 - (150 if scenario else 40)))
+    x, y = P(HX + 1), P(128)
+    lines = wrap(dr, txt, F_CAP, P(CAP_W or 1080 - 41 - 17 - (150 if scenario else 40)))
     dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3), fill=col + (int(255 * a),))
     for j, line in enumerate(lines):
         dr.text((x + P(18), y + P(39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
 
 
-CX0, CX1, CY0, CY1 = 40, 868, 790, 1268          # chart plot box (1080 units)
+CX0, CX1, CY0, CY1 = (1300, 1700, 250, 968) if WIDE else (40, 868, 790, 1268)          # chart plot box (1080 units)
 YMAX = 500 if os.environ.get('FUTURE') == '1' else 480
 
 
@@ -230,12 +239,12 @@ def cy(v):
 
 
 def overlay(year):
-    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    im = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
-    dr.text((P(40), P(34)), "The atomic age", font=F_TITLE, fill=INK)
-    dr.text((P(41), P(88)), (f"All {N_HIST} power reactors ever connected, and the {NF} being built" if FUT else f"All {N_HIST} nuclear power reactors ever connected to a grid"),
+    dr.text((P(HX), P(34)), "The atomic age", font=F_TITLE, fill=INK)
+    dr.text((P(HX + 1), P(88)), (f"All {N_HIST} power reactors ever connected, and the {NF} being built" if FUT else f"All {N_HIST} nuclear power reactors ever connected to a grid"),
             font=F_SUB, fill=INK2)
-    dr.text((P(1042), P(20)), str(int(min(year, int(T_END)))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
+    dr.text((P(YEAR_X), P(20)), str(int(min(year, int(T_END)))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     for y0, y1, r, txt in CAPTIONS:
         if y0 <= year <= y1:
             fn, f0, f1 = frame_of(year), frame_of(y0), frame_of(y1)
@@ -246,10 +255,10 @@ def overlay(year):
     # ---------------- chart
     k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
     total = int(STACK[-1, k])
-    dr.text((P(40), P(688)), f"{total}", font=F_BIG, fill=INK, features=["tnum"])
-    wn = dr.textlength(f"{total}", font=F_BIG, features=["tnum"]) / S
-    dr.text((P(40 + wn + 10), P(700)), "reactors in operation", font=F_CAPL, fill=INK2)
-    dr.text((P(40 + wn + 10), P(727)), "rings = shut down · faint = idled (Japan after 2011) · dot area = capacity", font=F_AX, fill=INK3)
+    dr.text((P(CNT[0]), P(CNT[1])), f"{total}", font=F_BIG, fill=INK, features=["tnum"])
+    wn = dr.textlength(f"{total}", font=F_BIG, features=["tnum"]) / SC
+    dr.text((P(CNT[0] + wn + 10), P(CNT[1] + 12)), "reactors in operation", font=F_CAPL, fill=INK2)
+    dr.text((P(CNT[0] + wn + 10), P(CNT[1] + 39)), "rings = shut down · faint = idled (Japan after 2011) · dot area = capacity", font=F_AX, fill=INK3)
     for gv in (100, 200, 300, 400):
         dr.line((P(CX0), P(cy(gv)), P(CX1), P(cy(gv))), fill=(255, 255, 255, 22), width=max(1, P(0.5)))
         dr.text((P(CX0), P(cy(gv) - 3)), str(gv), font=F_AX, fill=INK3, anchor="ls")
@@ -257,27 +266,27 @@ def overlay(year):
     for yt in range(1960, XMAX, 10):
         dr.line((P(cx(yt)), P(CY1), P(cx(yt)), P(CY1 + 5)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
         dr.text((P(cx(yt)), P(CY1 + 9)), str(yt), font=F_AX, fill=INK3, anchor="ma")
-    xs = [cx(t) * S for t in TS_T[:k + 1]]
+    xs = [cx(t) * SC for t in TS_T[:k + 1]]
     if k > 0:
         lower = np.zeros(k + 1)
         for i, r in enumerate(REG):
             upper = STACK[i, :k + 1]
-            top = [(x, cy(v) * S) for x, v in zip(xs, upper)]
-            bot = [(x, cy(v) * S) for x, v in zip(xs, lower)]
+            top = [(x, cy(v) * SC) for x, v in zip(xs, upper)]
+            bot = [(x, cy(v) * SC) for x, v in zip(xs, lower)]
             dr.polygon(top + bot[::-1], fill=RGB8[r] + (150,))
             dr.line(top, fill=RGB8[r] + (255,), width=P(1.4), joint="curve")
             lower = upper
     if FUT and year > T_NOW:
         # the projected part of the chart is veiled, with a marker at "today"
-        veil = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        veil = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
         ImageDraw.Draw(veil).rectangle((P(cx(2026)), P(CY0 + 24), P(cx(min(year, T_END))) + P(2), P(CY1) - 1), fill=(8, 10, 14, 105))
         im.alpha_composite(veil)
         dr = ImageDraw.Draw(im)
         xe = P(cx(2026))
         dr.line((xe, P(CY0 + 22), xe, P(CY1)), fill=(255, 255, 255, 150), width=max(1, P(0.8)))
         dr.text((xe + P(5), P(CY0 + 16)), "scenario", font=F_AX, fill=INK2, anchor="ls")
-        dr.rounded_rectangle((P(936), P(130), P(1040), P(158)), radius=P(4), outline=RGB8["cn"] + (255,), width=max(1, P(1)))
-        dr.text((P(988), P(144.5)), "SCENARIO", font=F_AX, fill=RGB8["cn"] + (255,), anchor="mm")
+        dr.rounded_rectangle((P(PILL[0]), P(PILL[1]), P(PILL[0] + 104), P(PILL[1] + 28)), radius=P(4), outline=RGB8["cn"] + (255,), width=max(1, P(1)))
+        dr.text((P(PILL[0] + 52), P(PILL[1] + 14.5)), "SCENARIO", font=F_AX, fill=RGB8["cn"] + (255,), anchor="mm")
     for te, lab, anc, dx in EVENTS:
         if year >= te:
             a = int(255 * min(1, (frame_of(year) - frame_of(te)) / 10))
@@ -306,19 +315,24 @@ def overlay(year):
               "Scenario: units under construction finish on schedule; only announced closures happen" if FUT else
               "Reactors counted while able to operate; Japan's idled units are not counted while offline · "
               "Data: IAEA PRIS / WNA via GeoNuclearData, updated by hand through 2025")
-    dr.text((P(40), P(1334)), credit, font=F_TINY, fill=INK3)
+    dr.text((P(CRED[0]), P(CRED[1])), credit, font=F_TINY, fill=INK3)
     if HANDLE:
-        dr.text((P(1040), P(1334)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
+        dr.text((P(1880 if WIDE else 1040), P(CRED[1])), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
     return im
 
 
 def frame(rf, year):
-    img = np.empty((H, W, 3), np.float32); img[:] = BG
+    img = np.empty((CH, CW, 3), np.float32); img[:] = BG
     m = map_image(rf)
     # soften the map band's top and bottom edges into the background
     yy = np.arange(MAP_H)[:, None, None] / S
     fade = np.clip(yy / 26, 0, 1) * np.clip((MAP_H / S - yy) / 26, 0, 1)
-    img[MAP_Y:MAP_Y + MAP_H] = m * fade + BG * (1 - fade)
+    m = m * fade + BG * (1 - fade)
+    if WIDE:
+        xx = np.arange(W)[None, :, None] / S
+        m = m * np.clip(xx / 26, 0, 1) * np.clip((W / S - xx) / 26, 0, 1) + BG * (1 - np.clip(xx / 26, 0, 1) * np.clip((W / S - xx) / 26, 0, 1))
+        m = np.asarray(Image.fromarray((np.clip(m, 0, 1) * 255 + 0.5).astype(np.uint8)).resize((MAP_WPX, MAP_HPX), Image.LANCZOS), np.float32) / 255
+    img[MAP_Y:MAP_Y + MAP_HPX, MAP_X:MAP_X + MAP_WPX] = m
     im = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).convert("RGBA")
     im.alpha_composite(overlay(year))
     return im.convert("RGB")
@@ -350,4 +364,4 @@ if __name__ == "__main__":
     elif mode == "range":
         render_range(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     else:
-        print(N_FRAMES, "the_atomic_age_2035" if FUT else "the_atomic_age", W, H)
+        print(N_FRAMES, ("the_atomic_age_2035" if FUT else "the_atomic_age") + ("_wide" if WIDE else "") + ("_long" if PACE >= 2.5 else ""), CW, CH)
