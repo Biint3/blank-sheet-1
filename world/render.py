@@ -17,7 +17,7 @@ H = W * 5 // 4
 S = W / 1080
 FPS = 30
 HANDLE = os.environ.get("HANDLE", "")
-MAP_Y = int(168 * S)                      # top of the map band in the frame
+MAP_Y = int(204 * S)                      # top of the map band in the frame
 PAD = 80
 
 REG = ["na", "we", "ee", "ea", "row", "cn"]          # stack order, bottom -> top
@@ -34,8 +34,10 @@ T0, T_NOW = 1954.0, 2025.999
 T_END = 2035.999 if FUT else T_NOW
 XMAX = 2036 if FUT else 2026
 KEYS = [(T0, 0.0), (1966.0, 3.5), (1990.0, 18.5), (2010.0, 24.5), (T_NOW, 34.5)] + ([(T_END, 43.5)] if FUT else [])
+PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline
+KEYS = [(y, sec * PACE) for y, sec in KEYS]
 INTRO, XFADE, HOLD0 = int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS)
-RUN, OUTRO = int(KEYS[-1][1] * FPS), int(4.5 * FPS)
+RUN, OUTRO = int(KEYS[-1][1] * FPS), int(5.5 * FPS)
 RUN0 = INTRO + XFADE + HOLD0
 N_FRAMES = RUN0 + RUN + OUTRO
 B_FR, D_FR = 16, 26
@@ -45,10 +47,10 @@ frame_of = lambda y: np.interp(y, _ky, _kf)
 
 CAPTIONS = [
     (1954.4, 1959.5, "ee", "1954: the first reactor feeds a grid, at Obninsk in the USSR"),
-    (1960.5, 1968.5, "we", "Britain, the US and France build the first fleets"),
+    (1962, 1968.5, "we", "Britain, the US and France build the first fleets"),
     (1970, 1978.9, "na", "The 1970s: America connects a reactor every few months"),
     (1979.2, 1981.5, "na", "March 1979: Three Mile Island"),
-    (1982, 1985.9, "we", "The 1980s: {n80} reactors open worldwide, the most of any decade"),
+    (1983, 1985.9, "we", "The 1980s: {n80} reactors open worldwide, the most of any decade"),
     (1986.25, 1989, "ee", "April 1986: Chernobyl"),
     (1990, 2001, "we", "Then the building stops. The fleet stays flat for 20 years"),
     (2002, 2010.9, "ea", "Only Asia keeps building"),
@@ -60,6 +62,7 @@ CAPTIONS = [
     (2029.6, 2032.4, "cn", "{nf} reactors are being built. Half are in China, none in North America"),
     (2032.8, 2036, "cn", "2035: {n35} reactors, more than the world has ever run"),
 ]
+CAPTIONS = [(c[0], (CAPTIONS[i + 1][0] if i + 1 < len(CAPTIONS) else c[1]), c[2], c[3]) for i, c in enumerate(CAPTIONS)]   # held until the next
 EVENTS = [(1979.24, "Three Mile Island", "rs", -5), (1986.32, "Chernobyl", "ls", 5), (2011.19, "Fukushima", "ms", 0)]
 
 # ------------------------------------------------------------------ data
@@ -186,12 +189,35 @@ def map_image(rf):
 
 FD = "/usr/share/fonts/opentype/inter/"
 font = lambda name, size: ImageFont.truetype(FD + name + ".otf", int(round(size * S)))
-F_TITLE, F_SUB, F_YEAR = font("InterDisplay-Bold", 43), font("Inter-Regular", 17.5), font("InterDisplay-ExtraBold", 92)
-F_CAP, F_LAB, F_TINY = font("Inter-Medium", 19), font("Inter-Medium", 14.5), font("Inter-Regular", 10.5)
-F_AX, F_BIG, F_NUM = font("Inter-Regular", 12), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 17)
+F_TITLE, F_SUB, F_YEAR = font("InterDisplay-Bold", 43), font("Inter-Regular", 22), font("InterDisplay-ExtraBold", 92)
+F_CAP, F_LAB, F_TINY = font("Inter-SemiBold", 30), font("Inter-Medium", 16.5), font("Inter-Regular", 11)
+F_AX, F_BIG, F_NUM = font("Inter-Regular", 14), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 20)
 P = lambda v: int(round(v * S))
+F_CAPL = font("Inter-Medium", 22)
 
-CX0, CX1, CY0, CY1 = 40, 868, 760, 1268          # chart plot box (1080 units)
+def wrap(dr, txt, fnt, maxw):
+    """One line if it fits, otherwise the most balanced two-line break."""
+    if dr.textlength(txt, font=fnt) <= maxw:
+        return [txt]
+    words = txt.split(" ")
+    best = None
+    for i in range(1, len(words)):
+        a, b = " ".join(words[:i]), " ".join(words[i:])
+        m = max(dr.textlength(a, font=fnt), dr.textlength(b, font=fnt))
+        if best is None or m < best[0]:
+            best = (m, [a, b])
+    return best[1]
+
+
+def draw_caption(dr, txt, col, a, scenario=False):
+    x, y = P(41), P(128)
+    lines = wrap(dr, txt, F_CAP, P(1080 - 41 - 17 - (150 if scenario else 40)))
+    dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3), fill=col + (int(255 * a),))
+    for j, line in enumerate(lines):
+        dr.text((x + P(18), y + P(39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
+
+
+CX0, CX1, CY0, CY1 = 40, 868, 790, 1268          # chart plot box (1080 units)
 YMAX = 500 if os.environ.get('FUTURE') == '1' else 480
 
 
@@ -207,25 +233,23 @@ def overlay(year):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
     dr.text((P(40), P(34)), "The atomic age", font=F_TITLE, fill=INK)
-    dr.text((P(41), P(88)), (f"All {N_HIST} nuclear power reactors ever connected to a grid, and the {NF} now being built" if FUT else f"All {N_HIST} nuclear power reactors ever connected to a grid, from first power to shutdown"),
+    dr.text((P(41), P(88)), (f"All {N_HIST} power reactors ever connected, and the {NF} being built" if FUT else f"All {N_HIST} nuclear power reactors ever connected to a grid"),
             font=F_SUB, fill=INK2)
     dr.text((P(1042), P(20)), str(int(min(year, int(T_END)))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     for y0, y1, r, txt in CAPTIONS:
         if y0 <= year <= y1:
             fn, f0, f1 = frame_of(year), frame_of(y0), frame_of(y1)
-            a = max(0, min(1, (fn - f0) / 12, (f1 - fn) / 12))
+            a = max(0, min(1, (fn - f0) / 12, (f1 - fn) / 9 if f1 < RUN - 1 else 1))
             if year >= T_END - 0.01:
                 a = 1
-            x, y = P(41), P(124)
-            dr.rounded_rectangle((x, y + P(3), x + P(4), y + P(22)), radius=P(2), fill=RGB8[r] + (int(255 * a),))
-            dr.text((x + P(13), y), txt.format(n80=N80, cn=NCN, nf=NF, n35=N35), font=F_CAP, fill=INK + (int(255 * a),))
+            draw_caption(dr, txt.format(n80=N80, cn=NCN, nf=NF, n35=N35), RGB8[r], a, FUT)
     # ---------------- chart
     k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
     total = int(STACK[-1, k])
-    dr.text((P(40), P(654)), f"{total}", font=F_BIG, fill=INK, features=["tnum"])
+    dr.text((P(40), P(688)), f"{total}", font=F_BIG, fill=INK, features=["tnum"])
     wn = dr.textlength(f"{total}", font=F_BIG, features=["tnum"]) / S
-    dr.text((P(40 + wn + 10), P(668)), "reactors in operation", font=F_CAP, fill=INK2)
-    dr.text((P(40 + wn + 10), P(692)), "rings = shut down · faint = idled (Japan after 2011) · dot area = capacity", font=F_AX, fill=INK3)
+    dr.text((P(40 + wn + 10), P(700)), "reactors in operation", font=F_CAPL, fill=INK2)
+    dr.text((P(40 + wn + 10), P(727)), "rings = shut down · faint = idled (Japan after 2011) · dot area = capacity", font=F_AX, fill=INK3)
     for gv in (100, 200, 300, 400):
         dr.line((P(CX0), P(cy(gv)), P(CX1), P(cy(gv))), fill=(255, 255, 255, 22), width=max(1, P(0.5)))
         dr.text((P(CX0), P(cy(gv) - 3)), str(gv), font=F_AX, fill=INK3, anchor="ls")
@@ -252,8 +276,8 @@ def overlay(year):
         xe = P(cx(2026))
         dr.line((xe, P(CY0 + 22), xe, P(CY1)), fill=(255, 255, 255, 150), width=max(1, P(0.8)))
         dr.text((xe + P(5), P(CY0 + 16)), "scenario", font=F_AX, fill=INK2, anchor="ls")
-        dr.rounded_rectangle((P(946), P(124), P(1040), P(148)), radius=P(4), outline=RGB8["cn"] + (255,), width=max(1, P(1)))
-        dr.text((P(993), P(136.5)), "SCENARIO", font=F_AX, fill=RGB8["cn"] + (255,), anchor="mm")
+        dr.rounded_rectangle((P(936), P(130), P(1040), P(158)), radius=P(4), outline=RGB8["cn"] + (255,), width=max(1, P(1)))
+        dr.text((P(988), P(144.5)), "SCENARIO", font=F_AX, fill=RGB8["cn"] + (255,), anchor="mm")
     for te, lab, anc, dx in EVENTS:
         if year >= te:
             a = int(255 * min(1, (frame_of(year) - frame_of(te)) / 10))

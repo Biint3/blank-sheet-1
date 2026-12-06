@@ -1,6 +1,6 @@
 # Posting kit
 
-Nine videos, all 4:5 (1080×1350, fills the mobile feed), 35–50 s, 30 fps.
+Nine videos, all 4:5 (1080×1350, fills the mobile feed), 50–75 s, 30 fps.
 Each opens on the finished picture for 1.6 s, so the autoplay thumbnail is the strongest frame, then rewinds and plays.
 
 | # | File (`out/…_1080x1350.mp4`) | Scope | Best for |
@@ -27,7 +27,7 @@ The scenario versions (6, 7, 9) work best as the reply to "so what happens next?
 
 > I mapped every power plant in Europe by the year it switched on.
 >
-> 125 years in 40 seconds. Watch what happens to coal at the end.
+> 125 years in 60 seconds. Watch what happens to coal at the end.
 
 > Wind is now the biggest power fleet in Europe by capacity. Bigger than gas, coal or nuclear.
 >
@@ -170,7 +170,7 @@ Thread material:
 5. `liftoff_2026.png` — 2021: 146. 2023: 221. 2025: 329. SpaceX went from 25 launches in 2020 to 170 in 2025, more than the whole world managed in any year before 2022.
 6. Satellites: those launches carried about 31,000 satellites and spacecraft. 13,000 of them are Starlink. 1967: 195 payloads. 2025: 4,570.
 6b. Reliability: 57% of launch attempts in the 1950s failed. In the 2020s, 4%.
-7. Caveats: these are launch attempts aimed at orbit or beyond (failures included, drawn grey; suborbital tests such as early Starship flights excluded). 2026 is a partial year, through 5 December. "Europe" is ESA/Arianespace plus national European launchers, so Kourou in French Guiana is European. "United States (other)" is every US launcher except SpaceX. Data: Jonathan McDowell's General Catalog of Artificial Space Objects (planet4589.org), CC-BY.
+7. Caveats: these are launch attempts aimed at orbit or beyond (failures included, drawn grey; suborbital tests such as early Starship flights excluded). 2026 is a partial year, through 5 December. "Europe" is ESA/Arianespace plus national European launchers, so Kourou in French Guiana is European. "US (other)" is every US launcher except SpaceX. Data: Jonathan McDowell's General Catalog of Artificial Space Objects (planet4589.org), CC-BY.
 
 Alt text: "Animated world map from 1957 to 2026. Sparks rise from launch sites each time a rocket flies: red from Baikonur and Plesetsk through the Cold War, blue from Florida and California, then yellow across China and a teal burst from Florida and California as SpaceX takes over. A bar chart below counts launches per year, flat near 100 for decades, then tripling after 2020."
 

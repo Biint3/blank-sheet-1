@@ -17,11 +17,11 @@ H = W * 5 // 4
 S = W / 1080
 FPS = 30
 HANDLE = os.environ.get("HANDLE", "")
-MAP_Y = int(168 * S)
+MAP_Y = int(204 * S)
 PAD = 120
 
 CAT = ["ru", "us", "spx", "cn", "eu", "row"]                 # stack order, bottom -> top
-NAME = {"ru": "USSR / Russia", "us": "United States (other)", "spx": "SpaceX", "cn": "China",
+NAME = {"ru": "USSR / Russia", "us": "US (other)", "spx": "SpaceX", "cn": "China",
         "eu": "Europe", "row": "Rest of world"}
 HEX = {"ru": "#FF3B5C", "us": "#3F7BFF", "spx": "#19E0C0", "cn": "#FFF05A", "eu": "#B98CFF", "row": "#FF9433"}
 RGB = {k: np.array([int(v[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255 for k, v in HEX.items()}
@@ -33,9 +33,11 @@ d = pd.read_csv("rockets/launches.csv")
 T0 = 1957.6
 T_END = float(d.t.max()) + 0.02
 Y_LAST = int(d.year.max())
-KEYS = [(T0, 0.0), (1965.0, 4.5), (1991.0, 15.0), (2015.0, 22.0), (T_END, 37.5)]
+KEYS = [(T0, 0.0), (1965.0, 4.5), (1991.0, 15.0), (2015.0, 24.0), (T_END, 39.5)]
+PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline
+KEYS = [(y, sec * PACE) for y, sec in KEYS]
 INTRO, XFADE, HOLD0 = int(1.6 * FPS), int(0.7 * FPS), int(0.5 * FPS)
-RUN, OUTRO = int(KEYS[-1][1] * FPS), int(4.5 * FPS)
+RUN, OUTRO = int(KEYS[-1][1] * FPS), int(5.5 * FPS)
 RUN0 = INTRO + XFADE + HOLD0
 N_FRAMES = RUN0 + RUN + OUTRO
 _ky = np.array([k[0] for k in KEYS]); _kf = np.array([k[1] * FPS for k in KEYS])
@@ -83,6 +85,7 @@ CAPTIONS = [
     (2024, 2025.95, "spx", "2025: SpaceX alone flies {spx} times, more than the whole world in any year before 2022"),
     (2026.15, 2028, "cn", "{ylast}: {nlast} launches by {last}. Four in five are American or Chinese"),
 ]
+CAPTIONS = [(c[0], (CAPTIONS[i + 1][0] if i + 1 < len(CAPTIONS) else c[1]), c[2], c[3]) for i, c in enumerate(CAPTIONS)]   # held until the next
 LABELS = [  # site, dx, dy (1080 units), anchor
     ("Cape Canaveral", 10, 4, "lm"), ("Vandenberg", -9, 8, "rm"), ("Baikonur", 9, 9, "lm"), ("Plesetsk", 9, -7, "lm"),
     ("Kourou", 9, 4, "lm"), ("Jiuquan", -4, -12, "mb"), ("Xichang", -9, 8, "rm"), ("Sriharikota", -9, 4, "rm"),
@@ -181,14 +184,37 @@ def map_image(rf):
 
 FD = "/usr/share/fonts/opentype/inter/"
 font = lambda name, size: ImageFont.truetype(FD + name + ".otf", int(round(size * S)))
-F_TITLE, F_SUB, F_YEAR = font("InterDisplay-Bold", 43), font("Inter-Regular", 17.5), font("InterDisplay-ExtraBold", 92)
-F_CAP, F_TINY = font("Inter-Medium", 19), font("Inter-Regular", 10.5)
+F_TITLE, F_SUB, F_YEAR = font("InterDisplay-Bold", 43), font("Inter-Regular", 22), font("InterDisplay-ExtraBold", 92)
+F_CAP, F_TINY = font("Inter-SemiBold", 30), font("Inter-Regular", 11)
 F_CAPS = font("Inter-Medium", 17)
-F_AX, F_BIG, F_NUM = font("Inter-Regular", 12), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 17)
-F_SITE = font("Inter-Medium", 10.5)
+F_AX, F_BIG, F_NUM = font("Inter-Regular", 14), font("InterDisplay-SemiBold", 54), font("InterDisplay-SemiBold", 20)
+F_SITE = font("Inter-Medium", 12.5)
 P = lambda v: int(round(v * S))
+F_CAPL = font("Inter-Medium", 22)
 
-CX0, CX1, CY0, CY1 = 40, 846, 770, 1268
+def wrap(dr, txt, fnt, maxw):
+    """One line if it fits, otherwise the most balanced two-line break."""
+    if dr.textlength(txt, font=fnt) <= maxw:
+        return [txt]
+    words = txt.split(" ")
+    best = None
+    for i in range(1, len(words)):
+        a, b = " ".join(words[:i]), " ".join(words[i:])
+        m = max(dr.textlength(a, font=fnt), dr.textlength(b, font=fnt))
+        if best is None or m < best[0]:
+            best = (m, [a, b])
+    return best[1]
+
+
+def draw_caption(dr, txt, col, a, scenario=False):
+    x, y = P(41), P(128)
+    lines = wrap(dr, txt, F_CAP, P(1080 - 41 - 17 - (150 if scenario else 40)))
+    dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3), fill=col + (int(255 * a),))
+    for j, line in enumerate(lines):
+        dr.text((x + P(18), y + P(39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
+
+
+CX0, CX1, CY0, CY1 = 40, 846, 800, 1268
 YMAX = 350
 BW = (CX1 - CX0) / len(years)
 
@@ -201,20 +227,17 @@ def overlay(year, rf):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
     dr.text((P(40), P(34)), "Liftoff", font=F_TITLE, fill=INK)
-    dr.text((P(41), P(88)), f"Every orbital launch attempt since Sputnik: {len(d):,} rockets, {len(sites)} launch sites",
+    dr.text((P(41), P(88)), f"Every orbital launch since Sputnik: {len(d):,} rockets, {len(sites)} launch sites",
             font=F_SUB, fill=INK2)
     dr.text((P(1042), P(20)), str(int(min(year, Y_LAST + 0.999))), font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     for y0, y1, r, txt in CAPTIONS:
         if y0 <= year <= y1:
             fn, fa, fb_ = frame_of(year), frame_of(y0), frame_of(min(y1, T_END))
-            a = max(0, min(1, (fn - fa) / 12, (fb_ - fn) / 12))
+            a = max(0, min(1, (fn - fa) / 12, (fb_ - fn) / 9 if fb_ < RUN - 1 else 1))
             if year >= T_END - 0.005:
                 a = 1
             txt = txt.format(rec=REC67, spx=N_SPX25, ylast=Y_LAST, nlast=N_LAST, last=LAST_TXT)
-            fnt = F_CAP if dr.textlength(txt, font=F_CAP) < P(880) else F_CAPS
-            x, y = P(41), P(124)
-            dr.rounded_rectangle((x, y + P(3), x + P(4), y + P(22)), radius=P(2), fill=RGB8[r] + (int(255 * a),))
-            dr.text((x + P(13), y + (0 if fnt is F_CAP else P(1.5))), txt, font=fnt, fill=INK + (int(255 * a),))
+            draw_caption(dr, txt, RGB8[r], a)
     # ---------------- site labels (appear with the site's first launch)
     done = f0 <= rf
     for name, dx, dy, anc in LABELS:
@@ -230,22 +253,22 @@ def overlay(year, rf):
                     stroke_width=P(1.2), stroke_fill=(10, 12, 16, int(a * 0.8)))
     # ---------------- chart: launches per year
     total = int(done.sum())
-    dr.text((P(40), P(654)), f"{total:,}", font=F_BIG, fill=INK, features=["tnum"])
+    dr.text((P(40), P(688)), f"{total:,}", font=F_BIG, fill=INK, features=["tnum"])
     wn = dr.textlength(f"{total:,}", font=F_BIG, features=["tnum"]) / S
-    dr.text((P(40 + wn + 10), P(668)), "launches so far", font=F_CAP, fill=INK2)
+    dr.text((P(40 + wn + 10), P(700)), "launches so far", font=F_CAPL, fill=INK2)
     okd = done & ok
     sats = f"{int(NPAY[okd].sum()):,}"
-    dr.text((P(1040), P(654)), sats, font=F_BIG, fill=INK, features=["tnum"], anchor="ra")
+    dr.text((P(1040), P(688)), sats, font=F_BIG, fill=INK, features=["tnum"], anchor="ra")
     ws = dr.textlength(sats, font=F_BIG, features=["tnum"]) / S
-    dr.text((P(1040 - ws - 10), P(668)), "satellites and spacecraft sent up", font=F_CAP, fill=INK2, anchor="ra")
+    dr.text((P(1040 - ws - 10), P(700)), "satellites and spacecraft sent up", font=F_CAPL, fill=INK2, anchor="ra")
     if NSTAR[okd].sum() > 0:
-        dr.text((P(1040 - ws - 10), P(692)), f"{int(NSTAR[okd].sum()):,} of them Starlink", font=F_AX, fill=INK3, anchor="ra")
-    dr.text((P(40 + wn + 10), P(692)), "each spark = one launch · grey = failure",
+        dr.text((P(1040 - ws - 10), P(727)), f"{int(NSTAR[okd].sum()):,} of them Starlink", font=F_AX, fill=INK3, anchor="ra")
+    dr.text((P(40 + wn + 10), P(727)), "each spark = one launch · grey = failure",
             font=F_AX, fill=INK3)
     for gv in (100, 200, 300):
         dr.line((P(CX0), P(cy(gv)), P(CX1), P(cy(gv))), fill=(255, 255, 255, 22), width=max(1, P(0.5)))
         dr.text((P(CX0), P(cy(gv) - 3)), str(gv), font=F_AX, fill=INK3, anchor="ls")
-    dr.text((P(CX0 + 26), P(cy(300) - 3)), "launches per year", font=F_AX, fill=INK3, anchor="ls")
+    dr.text((P(CX0 + 34), P(cy(300) - 3)), "launches per year", font=F_AX, fill=INK3, anchor="ls")
     dr.line((P(CX0), P(CY1), P(CX1), P(CY1)), fill=(255, 255, 255, 60), width=max(1, P(0.6)))
     for yt in range(1960, Y_LAST + 1, 10):
         xc = CX0 + (yt - 1957 + 0.5) * BW
@@ -278,14 +301,14 @@ def overlay(year, rf):
         dr.text((P(CX0 + (2003 - 1957) * BW), yv - P(6)), f"1967 record: {REC67}", font=F_AX, fill=INK2 + (a,), anchor="ms")
     # legend with running totals
     cum = np.bincount(cat[done], minlength=len(CAT))
-    ly = 800
+    ly = 830
     for name in ["spx", "cn", "us", "ru", "eu", "row"]:
         c = CAT.index(name)
         a = 255 if cum[c] > 0 else 70
         dr.rounded_rectangle((P(896), P(ly - 5), P(906), P(ly + 5)), radius=P(2), fill=RGB8[name] + (a,))
-        dr.text((P(914), P(ly - 8)), f"{cum[c]:,}", font=F_NUM, fill=INK + (a,), anchor="lm", features=["tnum"])
-        dr.text((P(914), P(ly + 9)), NAME[name], font=F_AX, fill=INK2 + (a,), anchor="lm")
-        ly += 44
+        dr.text((P(914), P(ly - 10)), f"{cum[c]:,}", font=F_NUM, fill=INK + (a,), anchor="lm", features=["tnum"])
+        dr.text((P(914), P(ly + 12)), NAME[name], font=F_AX, fill=INK2 + (a,), anchor="lm")
+        ly += 50
     dr.text((P(40), P(1334)), "Orbital and deep-space launch attempts, by launch date · glow = launches from that site, coloured by who flies there now · "
             "Data: Jonathan McDowell, GCAT (planet4589.org)", font=F_TINY, fill=INK3)
     if HANDLE:

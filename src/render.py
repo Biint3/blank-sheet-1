@@ -37,7 +37,7 @@ VARIANTS = {
         out="europe_switches_on", title="Europe switches on",
         subtitle="{n:,} power plants, by the year they opened — and closed",
         fuels=FUELS, r_scale=1.0, footer="board", plants="data/plants.csv", base="data/base.npz",
-        keys=[(1900.0, 0.0), (1950.0, 4.0), (1975.0, 10.5), (2000.0, 19.0), (T_END, 34.0)],
+        keys=[(1900.0, 0.0), (1950.0, 3.5), (1975.0, 9.5), (2000.0, 17.0), (T_END, 36.0)],
         captions=[
             (1903, 1938, "hydro", "First came water: the Alps and Scandinavia"),
             (1952, 1972, "coal", "Then coal, built on top of the coalfields"),
@@ -45,10 +45,10 @@ VARIANTS = {
             (1992, 2005.5, "gas", "The dash for gas"),
             (2006.5, 2010.8, "wind", "Wind takes off: Germany, Spain, Denmark"),
             (2011.1, 2012.6, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
-            (2013.5, 2018.5, "wind", "Wind moves offshore into the North Sea"),
-            (2019.2, 2022.4, "solar", "Solar farms spread from the south"),
-            (2022.7, 2024.75, "coal", "Coal: down more than a third since 2010. UK shut its last plant in 2024"),
-            (2025.0, 2026, "wind", "2025: wind is now Europe's largest fleet by capacity"),
+            (2014.2, 2018.5, "wind", "Wind moves offshore into the North Sea"),
+            (2019.2, 2022.2, "solar", "Solar farms spread from the south"),
+            (2022.3, 2024.75, "coal", "Coal: down more than a third since 2010. UK shut its last plant in 2024"),
+            (2025.3, 2026, "wind", "2025: wind is now Europe's largest fleet by capacity"),
         ],
         credit="Dot area = capacity · rings = closed plants · plants ≥ 1 MW, rooftop solar and long-gone early plants not shown · "
                "Data: powerplantmatching (PyPSA), IAEA PRIS, WRI"),
@@ -57,41 +57,40 @@ VARIANTS = {
         subtitle="Every power reactor, from the day it started to the day it shut",
         fuels=["nuclear"], r_scale=2.1, footer="focus", plants="data/plants_nuclear.csv", base="data/base_full.npz",
         noun="reactors", ring_min=0,
-        keys=[(1954.0, 0.0), (1970.0, 4.0), (1977.0, 7.0), (1991.0, 16.0), (2010.0, 22.0), (T_END, 31.0)],
+        keys=[(1954.0, 0.0), (1970.0, 4.0), (1977.0, 7.0), (1991.0, 16.0), (2010.0, 22.0), (T_END, 34.0)],
         captions=[
             (1954.5, 1958.5, "nuclear", "1954: Obninsk, USSR. 1956: Calder Hall, UK"),
-            (1962, 1972, "nuclear", "Britain builds first, with small gas-cooled reactors"),
+            (1964, 1972, "nuclear", "Britain builds first, with small gas-cooled reactors"),
             (1977.5, 1985.8, "nuclear", "France: {fr} reactors in 14 years"),
             (1986.2, 1988.5, "nuclear", "April 1986: Chernobyl"),
-            (1989.5, 1999, "nuclear", "1990: the reactor count peaks. Building almost stops"),
+            (1990.0, 1999, "nuclear", "1990: the reactor count peaks. Building almost stops"),
             (2001, 2010.5, "nuclear", "Since 1990, closures outnumber openings almost 3 to 1"),
             (2011.1, 2013.5, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
-            (2019.5, 2022.9, "nuclear", "22 closed since 2020. 6 opened"),
-            (2023.2, 2024.6, "nuclear", "April 2023: Germany switches off its last three"),
-            (2025.0, 2026, "nuclear", "2025: France runs more than a third of Europe's reactors"),
+            (2018.8, 2022.8, "nuclear", "22 closed since 2020. 6 opened"),
+            (2022.9, 2024.6, "nuclear", "April 2023: Germany switches off its last three"),
+            (2025.4, 2026, "nuclear", "2025: France runs more than a third of Europe's reactors"),
         ],
         credit="Dot area = capacity · rings = closed reactors · commercial power reactors, by first-operation and shutdown date · "
                "Data: IAEA PRIS / WNA via GeoNuclearData"),
     "nuclear_future": dict(
         out="europe_nuclear_age_2035", t_end=2035.999, title="Europe's nuclear age",
-        subtitle="Every power reactor, from first power to shutdown — and what is already decided for 2035",
+        subtitle="Every power reactor ever run — and what is already decided to 2035",
         fuels=["nuclear"], r_scale=2.1, footer="focus", plants="data/plants_nuclear_future.csv", base="data/base_full.npz",
         noun="reactors", ring_min=0,
-        keys=[(1954.0, 0.0), (1970.0, 4.0), (1977.0, 7.0), (1991.0, 16.0), (2010.0, 22.0), (2025.999, 31.0), (2035.999, 39.0)],
+        keys=[(1954.0, 0.0), (1970.0, 4.0), (1977.0, 7.0), (1991.0, 16.0), (2010.0, 22.0), (2025.999, 34.0), (2035.999, 44.0)],
         captions=[
             (1954.5, 1958.5, "nuclear", "1954: Obninsk, USSR. 1956: Calder Hall, UK"),
-            (1962, 1972, "nuclear", "Britain builds first, with small gas-cooled reactors"),
+            (1964, 1972, "nuclear", "Britain builds first, with small gas-cooled reactors"),
             (1977.5, 1985.8, "nuclear", "France: {fr} reactors in 14 years"),
             (1986.2, 1988.5, "nuclear", "April 1986: Chernobyl"),
-            (1989.5, 1999, "nuclear", "1990: the reactor count peaks. Building almost stops"),
+            (1990.0, 1999, "nuclear", "1990: the reactor count peaks. Building almost stops"),
             (2001, 2010.5, "nuclear", "Since 1990, closures outnumber openings almost 3 to 1"),
             (2011.1, 2013.5, "nuclear", "2011: Germany shuts 8 reactors after Fukushima"),
-            (2019.5, 2022.9, "nuclear", "22 closed since 2020. 6 opened"),
-            (2023.2, 2024.6, "nuclear", "April 2023: Germany switches off its last three"),
-            (2025.0, 2025.99, "nuclear", "2025: France runs more than a third of Europe's reactors"),
+            (2018.8, 2022.8, "nuclear", "22 closed since 2020. 6 opened"),
+            (2022.9, 2024.6, "nuclear", "April 2023: Germany switches off its last three"),
             (2026.3, 2028.0, "nuclear", "Scenario: units under construction finish, announced closures happen"),
-            (2028.1, 2030.9, "nuclear", "Britain retires its last gas-cooled reactors. Spain starts its phase-out"),
-            (2031.2, 2036, "nuclear", "2035: fewer reactors in Europe, while the world total hits a record"),
+            (2028.6, 2030.9, "nuclear", "Britain retires its last gas-cooled reactors. Spain starts its phase-out"),
+            (2031.6, 2036, "nuclear", "2035: fewer reactors in Europe, while the world total hits a record"),
         ],
         credit="Dot area = capacity · rings = closed reactors · "
                "Scenario after 2025: units under construction finish, only announced closures · Data: IAEA PRIS / WNA via GeoNuclearData"),
@@ -132,7 +131,7 @@ VARIANTS = {
                "Data: powerplantmatching (PyPSA)"),
     "renewables_future": dict(
         out="europe_wind_and_solar_2030", t_end=2030.999, title="Wind and sun, to 2030",
-        subtitle="Every wind and solar farm above 1 MW — and what Europe's own 2030 targets would add",
+        subtitle="Every wind and solar farm above 1 MW — and what the 2030 targets add",
         fuels=["wind", "solar"], r_scale=1.3, footer="focus", plants="data/plants_renew_future.csv", base="data/base.npz",
         noun="sites", ring_min=1e9,
         keys=[(2000.0, 0.0), (2010.0, 8.0), (2025.999, 28.0), (2030.999, 37.0)],
@@ -157,13 +156,14 @@ X_END = int(T_END) + 1
 SHOW = CFG["fuels"]
 
 # ------------------------------------------------------------------ timeline
-KEYS = CFG["keys"]
+PACE = float(os.environ.get("PACE", 1.5))            # stretches the whole timeline; 1.0 = the original fast cut
+KEYS = [(y, sec * PACE) for y, sec in CFG["keys"]]
 T0 = KEYS[0][0]
 INTRO = int(1.6 * FPS)            # final picture shown first (the thumbnail), then rewind
 XFADE = int(0.7 * FPS)
 HOLD0 = int(0.5 * FPS)
 RUN = int(KEYS[-1][1] * FPS)
-OUTRO = int(4.5 * FPS)
+OUTRO = int(5.5 * FPS)
 N_FRAMES = INTRO + XFADE + HOLD0 + RUN + OUTRO
 RUN0 = INTRO + XFADE + HOLD0
 B_FR, D_FR = 16, 26               # birth / death animation length in frames
@@ -178,7 +178,23 @@ def frame_of(year):
     return np.interp(year, _ky, _kf)
 
 
-CAPTIONS = CFG["captions"]
+# each caption stays up until the next one takes over, so nothing flashes by
+_c = CFG["captions"]
+CAPTIONS = [(y0, (_c[i + 1][0] if i + 1 < len(_c) else y1), fu, txt) for i, (y0, y1, fu, txt) in enumerate(_c)]
+
+
+def wrap(dr, txt, fnt, maxw):
+    """One line if it fits, otherwise the most balanced two-line break."""
+    if dr.textlength(txt, font=fnt) <= maxw:
+        return [txt]
+    words = txt.split(" ")
+    best = None
+    for i in range(1, len(words)):
+        a, b = " ".join(words[:i]), " ".join(words[i:])
+        m = max(dr.textlength(a, font=fnt), dr.textlength(b, font=fnt))
+        if best is None or m < best[0]:
+            best = (m, [a, b])
+    return best[1]
 
 # ------------------------------------------------------------------ data
 d = pd.read_csv(CFG["plants"])
@@ -261,7 +277,7 @@ def stamp(layer, idxs, sprites, weights):
 base = np.load(CFG["base"])["rgb"]
 # scrims for header / footer
 yy = np.arange(H)[:, None] / S
-top = np.clip(1 - (yy - 60) / 110, 0, 1) ** 1.5 * 0.55
+top = np.clip(1 - (yy - 120) / 130, 0, 1) ** 1.3 * 0.72
 bot = np.clip((yy - 1205) / 60, 0, 1) ** 1.3 * 0.92
 BG = np.array([0.030, 0.038, 0.054], np.float32)
 base = base * (1 - top[..., None]) + BG * top[..., None]
@@ -276,14 +292,15 @@ def font(name, size):
 
 
 F_TITLE = font("InterDisplay-Bold", 43)
-F_SUB = font("Inter-Regular", 17.5)
+F_SUB = font("Inter-Regular", 22)
+F_SUB2 = font("Inter-Regular", 19)
 F_YEAR = font("InterDisplay-ExtraBold", 92)
-F_CAP = font("Inter-Medium", 19)
-F_LAB = font("Inter-Medium", 14.5)
-F_NUM = font("InterDisplay-SemiBold", 25)
-F_UNIT = font("Inter-Regular", 13)
+F_CAP = font("Inter-SemiBold", 30)
+F_LAB = font("Inter-Medium", 16.5)
+F_NUM = font("InterDisplay-SemiBold", 29)
+F_UNIT = font("Inter-Regular", 14)
 F_BIG = font("InterDisplay-SemiBold", 40)
-F_TINY = font("Inter-Regular", 10.5)
+F_TINY = font("Inter-Regular", 11)
 N_PLANTS = int(round(len(d) / 1000) * 1000)
 
 
@@ -294,7 +311,7 @@ def P(v):
 def footer_board(dr, year):
     k = int(np.clip(np.searchsorted(TS_T, year, side="right") - 1, 0, len(TS_T) - 1))
     colw = (1080 - 2 * 40) / len(FUELS)
-    sp_h, sp_top = 40, 1228
+    sp_h, sp_top = 40, 1226
     for i, f in enumerate(FUELS):
         x0 = 40 + i * colw
         sw = colw - 18
@@ -308,12 +325,12 @@ def footer_board(dr, year):
             dr.polygon(poly, fill=col + (70,))
             dr.line([(x * S, y * S) for x, y in zip(xs, ys)], fill=col + (255,), width=P(1.6), joint="curve")
             dr.ellipse((xs[-1] * S - P(2.6), ys[-1] * S - P(2.6), xs[-1] * S + P(2.6), ys[-1] * S + P(2.6)), fill=col + (255,))
-        dr.ellipse((P(x0), P(1282), P(x0 + 9), P(1291)), fill=col + (255,))
-        dr.text((P(x0 + 15), P(1286.5)), LABEL[f], font=F_LAB, fill=INK2, anchor="lm")
+        dr.ellipse((P(x0), P(1279), P(x0 + 10), P(1289)), fill=col + (255,))
+        dr.text((P(x0 + 16), P(1284)), LABEL[f], font=F_LAB, fill=INK2, anchor="lm")
         num = f"{TS[i, k]:.0f}"
-        dr.text((P(x0), P(1297)), num, font=F_NUM, fill=INK, features=["tnum"])
+        dr.text((P(x0), P(1294)), num, font=F_NUM, fill=INK, features=["tnum"])
         wnum = dr.textlength(num, font=F_NUM, features=["tnum"])
-        dr.text((P(x0) + wnum + P(4), P(1308)), "GW", font=F_UNIT, fill=INK3)
+        dr.text((P(x0) + wnum + P(4), P(1307)), "GW", font=F_UNIT, fill=INK3)
 
 
 def footer_focus(dr, year):
@@ -366,8 +383,8 @@ def footer_focus(dr, year):
         xn = cx0 + (2026 - T0) / span * (cx1 - cx0)
         dr.line((P(xn), P(cy0), P(xn), P(cy1)), fill=(255, 255, 255, 150), width=max(1, P(0.8)))
         dr.text((P(xn + 4), P(cy0 + 9)), "scenario", font=F_TINY, fill=INK2, anchor="ls")
-        dr.rounded_rectangle((P(946), P(124), P(1040), P(148)), radius=P(4), outline=(255, 240, 90, 255), width=max(1, P(1)))
-        dr.text((P(993), P(136.5)), "SCENARIO", font=F_UNIT, fill=(255, 240, 90, 255), anchor="mm")
+        dr.rounded_rectangle((P(936), P(134), P(1040), P(162)), radius=P(4), outline=(255, 240, 90, 255), width=max(1, P(1.2)))
+        dr.text((P(988), P(148.5)), "SCENARIO", font=F_UNIT, fill=(255, 240, 90, 255), anchor="mm")
 
 
 def overlay(year, cap_alpha_override=None):
@@ -376,26 +393,35 @@ def overlay(year, cap_alpha_override=None):
     dr = ImageDraw.Draw(im)
     # --- header
     dr.text((P(40), P(34)), CFG["title"], font=F_TITLE, fill=INK)
-    dr.text((P(41), P(88)), CFG["subtitle"].format(n=N_PLANTS), font=F_SUB, fill=INK2)
+    sub = CFG["subtitle"].format(n=N_PLANTS)
+    sl = wrap(dr, sub, F_SUB, P(740))
+    if len(sl) > 1:
+        sl = wrap(dr, sub, F_SUB2, P(740))
+    for j, line in enumerate(sl):
+        dr.text((P(41), P(88 + 26 * j)), line, font=F_SUB if len(sl) == 1 else F_SUB2, fill=INK2)
+    cap_y = 134 + 22 * (len(sl) - 1)
     ytxt = str(int(min(year, int(T_END))))
     dr.text((P(1042), P(20)), ytxt, font=F_YEAR, fill=INK, anchor="ra", features=["tnum"])
     # --- caption (one line, fades)
     for y0, y1, fu, txt in CAPTIONS:
         if y0 <= year <= y1:
             fr_now, fr0, fr1 = frame_of(year), frame_of(y0), frame_of(y1)
-            a = min(1, (fr_now - fr0) / 12, (fr1 - fr_now) / 12)
+            a = min(1, (fr_now - fr0) / 12, (fr1 - fr_now) / 9 if fr1 < RUN - 1 else 1)
             if year >= T_END - 0.01:
                 a = 1
             a = max(0, a)
             txt = txt.format(fr=FR_N)
-            x, y = P(41), P(124)
-            dr.rounded_rectangle((x, y + P(3), x + P(4), y + P(22)), radius=P(2), fill=tuple(int(c * 255) for c in RGB[fu]) + (int(255 * a),))
-            dr.text((x + P(13), y), txt, font=F_CAP, fill=INK + (int(255 * a),))
+            x, y = P(41), P(cap_y)
+            lines = wrap(dr, txt, F_CAP, P(1080 - 41 - 17 - (150 if T_END > 2026 else 40)))
+            dr.rounded_rectangle((x, y + P(5), x + P(6), y + P(33 + 39 * (len(lines) - 1))), radius=P(3),
+                                 fill=tuple(int(c * 255) for c in RGB[fu]) + (int(255 * a),))
+            for j, line in enumerate(lines):
+                dr.text((x + P(18), y + P(39 * j)), line, font=F_CAP, fill=INK + (int(255 * a),))
     if CFG["footer"] == "board":
         footer_board(dr, year)
     else:
         footer_focus(dr, year)
-    dr.text((P(40), P(1334)), CFG["credit"], font=F_TINY, fill=INK3)
+    dr.text((P(40), P(1333)), CFG["credit"], font=F_TINY, fill=INK3)
     if HANDLE:
         dr.text((P(1040), P(1334)), HANDLE, font=F_TINY, fill=INK2, anchor="ra")
     return im
