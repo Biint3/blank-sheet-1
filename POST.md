@@ -200,7 +200,9 @@ is not a trend; the time along each track is interpolated by distance.
 
 ## 11 · Wind at sea (offshore wind farms)
 
-`out/offshore_wind_1080x1350.mp4` (4:5, X) and `out/offshore_wind_wide_1920x1080.mp4` (16:9, LinkedIn/YouTube). 91 seconds.
+`out/offshore_wind_1080x1350.mp4` (4:5, X, 91 s), `out/offshore_wind_wide_1920x1080.mp4` (16:9, LinkedIn, 91 s) and
+`out/offshore_wind_wide_long_1920x1080.mp4` (16:9 long cut, 2.5 min, more farms labelled). Every label names the farm's owner;
+the 16:9 versions also rank capacity by owner.
 
 **Hook options**
 > In 1991 Denmark put 11 turbines in the sea. Total: 5 MW.
@@ -228,6 +230,8 @@ is not a trend; the time along each track is interpolated by distance.
 **Caveats to keep if challenged**: the list is curated by hand from operator and public figures (farms above about 20 MW),
 dated by year of full operation; projects still commissioning at the end of 2025 are left out and only phase A of Dogger Bank is counted,
 so the total is a little below industry totals. Turbine positions inside each farm are illustrative, not surveyed layouts.
+Owners are the main developers or operators, not full shareholder lists, and stakes change hands; the owner ranking counts each
+whole farm for its first-named owner, so it overstates lead partners (Ørsted most of all) and is not an equity ranking.
 
 ## LinkedIn (16:9, `*_wide_1920x1080.mp4`)
 

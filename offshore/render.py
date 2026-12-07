@@ -1,8 +1,8 @@
 """Offshore wind in Europe, 1991-2025: a camera tour of the main wind farms.
 Usage: render.py info | still <seconds> <png> | range <f0> <f1> <raw>
-Env: LAYOUT=wide (16:9; default is 4:5), HANDLE.
+Env: LAYOUT=wide (16:9; default is 4:5), PACE (e.g. 1.8 for the long cut: longer holds, more labels), HANDLE.
 """
-import io, os, sys, zipfile, math, hashlib
+import io, os, re, sys, zipfile, math, hashlib
 import numpy as np
 import pandas as pd
 from PIL import Image, ImageDraw, ImageFont
@@ -18,13 +18,15 @@ if WIDE:
 else:
     CW, CH, SC, WSCALE = 2160, 2700, 2.0, 1.0
 P = lambda v: int(round(v * SC))
-NAME = "offshore_wind" + ("_wide" if WIDE else "")
+NAME = "offshore_wind" + ("_wide" if WIDE else "") + ("_long" if float(os.environ.get("PACE", "1")) > 1.3 else "")
 fwd = Transformer.from_crs(4326, 3035, always_xy=True)
 
 # ---------------------------------------------------------------- farms
 F = pd.read_csv(f"{HERE}/farms.csv")
 F["x"], F["y"] = fwd.transform(F.lon.values, F.lat.values)
 F["closed"] = F.closed.fillna(9999)
+F["lead"] = F.owner.map(lambda v: re.split(r" & |, | \(", v)[0])    # first-named owner, used for the ranking only
+LEADS = list(F[F.closed > 2025.99].groupby("lead").mw.sum().sort_values(ascending=False).index[:6])
 t = []
 for y, g in F.groupby(np.floor(F.year)):               # spread whole-year dates over the first part of the year
     k = 0; n = (g.year == y).sum()
@@ -34,7 +36,7 @@ for y, g in F.groupby(np.floor(F.year)):               # spread whole-year dates
         t.append((i, y + 0.05 + 0.55 * (k + 0.5) / n)); k += 1
 F["t"] = pd.Series(dict(t))
 CNAME = {"UK": "United Kingdom", "DE": "Germany", "NL": "Netherlands", "DK": "Denmark", "BE": "Belgium", "FR": "France"}
-COL_FIX, COL_FLOAT = (70, 228, 208), (255, 196, 84)
+COL_FIX, COL_FLOAT, COL_OWN = (70, 228, 208), (255, 196, 84), (150, 200, 255)
 
 
 def layout(r):
@@ -78,12 +80,13 @@ for _s in SCENES:                                       # featured farms open ea
         if F.year[_i] == math.floor(F.year[_i]):
             F.loc[_i, "t"] = max(_s[1] + 0.1 * (_s[2] - _s[1]), F.year[_i] + 0.02) + 0.04 * _j
 F.loc[F.name == "Vindeby", "t"] = 1991.0
-MOVE = 1.7
+PACE = float(os.environ.get("PACE", "1"))
+MOVE = 1.7 * min(PACE, 1.3)
 INTRO, XFADE, HOLD0 = 1.6, 0.7, 0.4
 LEAD = INTRO + XFADE + HOLD0
 SC_T = []; _t = LEAD
 for s in SCENES:
-    SC_T.append((_t, _t + s[0])); _t += s[0] + MOVE
+    SC_T.append((_t, _t + s[0] * PACE)); _t += s[0] * PACE + MOVE
 T_TOTAL = _t - MOVE
 N_FRAMES = int(round(T_TOTAL * FPS))
 CAMS = [(*fwd.transform(s[3], s[4]), s[5] * 1000 * WSCALE) for s in SCENES]
@@ -187,7 +190,7 @@ def label_layout(si, view):
     vis["px"] = (vis.x - x0) * k; vis["py"] = (y1 - vis.y) * k
     vis = vis[(vis.px > P(40)) & (vis.px < CW - P(40)) & (vis.py > TOP_H + P(30)) & (vis.py < CH - BOT_H - P(30))]
     vis["pri"] = vis.mw + 1e6 * vis.name.isin(feat)
-    nmax = 16 if si < len(SCENES) - 1 else 12
+    nmax = (16 if si < len(SCENES) - 1 else 12) + (6 if PACE > 1.3 else 0)
     dr = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     boxes = [(r.px - FR[i] * k - P(4), r.py - FR[i] * k - P(4), r.px + FR[i] * k + P(4), r.py + FR[i] * k + P(4)) for i, r in vis.iterrows()]
     nfarm = len(boxes)
@@ -200,7 +203,8 @@ def label_layout(si, view):
         if len(out) >= nmax:
             break
         t1 = r["name"]; t2 = f"{int(r.mw):,} MW · {int(r.year)}"
-        tw = max(dr.textlength(t1, font=F_FARM), dr.textlength(t2, font=F_FARM2)); th = P(40)
+        t3 = r.owner
+        tw = max(dr.textlength(t1, font=F_FARM), dr.textlength(t2, font=F_FARM2), dr.textlength(t3, font=F_FARM2)); th = P(60)
         rr = FR[i] * k + P(9)
         for anc, dx, dy in (("l", rr, -th / 2), ("r", -rr - tw, -th / 2), ("t", -tw / 2, -rr - th), ("b", -tw / 2, rr),
                             ("l", rr * 0.75, -rr * 0.75 - th), ("l", rr * 0.75, rr * 0.75), ("r", -rr * 0.75 - tw, -rr * 0.75 - th), ("r", -rr * 0.75 - tw, rr * 0.75)):
@@ -210,7 +214,7 @@ def label_layout(si, view):
             own = boxes[list(vis.index).index(i)]
             if any(b is not own and bx[0] < b[2] and bx[2] > b[0] and bx[1] < b[3] and bx[3] > b[1] for b in boxes):
                 continue
-            out[i] = (dx, dy, t1, t2); boxes.append(bx); break
+            out[i] = (dx, dy, t1, t2, t3); boxes.append(bx); break
     return out
 
 
@@ -285,7 +289,7 @@ def frame(tm, final=False):
             _, v0 = basemap_view(CAMS[si]); _LAY[si] = label_layout(si, v0)
         a_s, b_s = SC_T[si]
         sa = 1.0 if final else min(1.0, max(0.0, (tm - a_s) / 0.45)) * min(1.0, max(0.0, (b_s - tm) / 0.3 + (1 if si == len(SCENES) - 1 else 0)))
-        for i, (dx, dy, t1, t2) in _LAY[si].items():
+        for i, (dx, dy, t1, t2, t3) in _LAY[si].items():
             r = F.loc[i]
             if r.t > year or r.closed <= year and r["name"] != "Vindeby":
                 continue
@@ -297,6 +301,7 @@ def frame(tm, final=False):
             hal = (6, 9, 17, int(al * 0.85))
             dr.text((px + dx, py + dy), t1, font=F_FARM, fill=(255, 255, 255, al), stroke_width=P(2.5), stroke_fill=hal)
             dr.text((px + dx, py + dy + P(22)), t2, font=F_FARM2, fill=(200, 222, 228, al), stroke_width=P(2.2), stroke_fill=hal)
+            dr.text((px + dx, py + dy + P(40)), t3, font=F_FARM2, fill=COL_OWN + (al,), stroke_width=P(2.2), stroke_fill=hal)
     # ---- scrims, header, caption
     ov = Image.new("RGBA", (CW, CH), (0, 0, 0, 0)); do = ImageDraw.Draw(ov)
     for y in range(TOP_H + P(50)):
@@ -334,9 +339,10 @@ def frame(tm, final=False):
         big = live.loc[live.mw.idxmax()]
         dr.text((X, by + P(74)), "Largest so far", font=F_NUM, fill=FAINT)
         dr.text((X, by + P(96)), f"{big['name']}  ·  {int(big.mw):,} MW", font=F_LAB, fill=INK)
-    lx, ly = (X, by + P(145)) if not WIDE else (X + P(300), by + P(106))
-    dr.ellipse([lx, ly - P(5), lx + P(10), ly + P(5)], fill=COL_FIX); dr.text((lx + P(18), ly), "fixed to the seabed", font=F_NUM, fill=DIM, anchor="lm")
-    dr.ellipse([lx + P(190), ly - P(5), lx + P(200), ly + P(5)], fill=COL_FLOAT); dr.text((lx + P(208), ly), "floating", font=F_NUM, fill=DIM, anchor="lm")
+        dr.text((X, by + P(118)), big.owner, font=F_NUM, fill=COL_OWN)
+    for (lx, ly), col, tx in zip(([(X, by + P(150)), (X + P(190), by + P(150))] if not WIDE else [(X + P(300), by + P(97)), (X + P(300), by + P(121))]),
+                                 (COL_FIX, COL_FLOAT), ("fixed to the seabed", "floating")):
+        dr.ellipse([lx, ly - P(5), lx + P(10), ly + P(5)], fill=col); dr.text((lx + P(18), ly), tx, font=F_NUM, fill=DIM, anchor="lm")
     # country bars
     bx0 = P(600) if not WIDE else P(1080); bx1 = CW - X - P(70); gmax = 18.0
     cs = live.groupby("country").mw.sum() / 1000
@@ -346,6 +352,14 @@ def frame(tm, final=False):
         xb = bx0 + P(128)
         dr.rounded_rectangle([xb, yy + P(2), xb + max(P(2), (bx1 - xb) * v / gmax), yy + P(14)], P(3), fill=COL_FIX + (235,))
         dr.text((xb + max(P(2), (bx1 - xb) * v / gmax) + P(8), yy + P(8)), (f"{v * 1000:.0f} MW" if v < 0.1 else f"{v:.1f} GW") if v else "", font=F_NUM, fill=INK, anchor="lm")
+    if WIDE:                                                # capacity by first-named owner
+        ox0 = P(600); ox1 = P(1010); ls = live.groupby("lead").mw.sum() / 1000
+        for j, c in enumerate(LEADS):
+            yy = by + P(4) + j * P(24); v = float(ls.get(c, 0.0))
+            dr.text((ox0, yy + P(8)), c, font=F_NUM, fill=DIM, anchor="lm")
+            xb = ox0 + P(128); wb = max(P(2), (ox1 - xb) * v / 10.0)
+            dr.rounded_rectangle([xb, yy + P(2), xb + wb, yy + P(14)], P(3), fill=COL_OWN + (235,))
+            dr.text((xb + wb + P(8), yy + P(8)), (f"{v * 1000:.0f} MW" if v < 0.1 else f"{v:.1f} GW") if v else "", font=F_NUM, fill=INK, anchor="lm")
     # scale bar
     for L in (500, 200, 100, 50, 20, 10):
         if L * 1000 * k < P(210):
@@ -355,7 +369,7 @@ def frame(tm, final=False):
     for sx in (sx0, sx1):
         dr.line([(sx, sy - P(4)), (sx, sy + P(1))], fill=(255, 255, 255, 170), width=max(1, P(1.5)))
     dr.text(((sx0 + sx1) / 2, sy - P(12)), f"{L} km", font=F_TINY, fill=(255, 255, 255, 190), anchor="mm")
-    cred = "Farms above ~20 MW, by year of full operation; turbine layouts are illustrative. Sea depth: Mapzen terrain tiles. Compiled from operator and public data."
+    cred = "Farms above ~20 MW, by year of full operation. Turbine layouts are illustrative. Owners: main developers or operators. Depth: Mapzen terrain tiles." + (" Owner bars: whole farm counted for its first-named owner." if WIDE else "")
     dr.text((X, CH - P(18)), cred, font=F_TINY, fill=FAINT, anchor="lm")
     if HANDLE:
         dr.text((CW - X, CH - P(18)), HANDLE, font=F_LAB, fill=DIM, anchor="rm")

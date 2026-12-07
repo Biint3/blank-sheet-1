@@ -59,10 +59,11 @@ Offshore wind farms in Europe, 1991 to 2025, with a camera that travels to each 
 
 ```bash
 python3 offshore/base.py          # sea-depth and relief basemap from the cached terrain tiles -> offshore/base.npz
-offshore/make_video.sh            # 4:5; LAYOUT=wide offshore/make_video.sh for 16:9
+offshore/make_video.sh            # 4:5; LAYOUT=wide for 16:9; LAYOUT=wide PACE=1.8 for the long cut
 ```
 
-- `offshore/farms.csv` is a hand-curated table (name, country, MW, year of full operation, position, floating, closed, turbines).
+- `offshore/farms.csv` is a hand-curated table (name, country, MW, year of full operation, position, floating, closed, turbines, owner).
+  `owner` names the main developers or operators, not every shareholder; the owner bars in the 16:9 layout count a whole farm for its first-named owner.
   It holds farms above about 20 MW that were fully operating by the end of 2025; only phase A of Dogger Bank is counted.
 - Turbine dots inside a farm are an illustrative hex grid at about 5.5 MW/km², not surveyed positions.
 - The camera tour, captions and featured farms are the `SCENES` list in `offshore/render.py`.

@@ -1,113 +1,113 @@
-name,country,mw,year,lat,lon,floating,closed,turbines
-Vindeby,DK,5,1991,54.97,11.13,0,2017,11
-Tunø Knob,DK,5,1995,55.97,10.36,0,,10
-Middelgrunden,DK,40,2001,55.69,12.67,0,,20
-Horns Rev 1,DK,160,2002,55.49,7.84,0,,80
-Samsø,DK,23,2003,55.72,10.58,0,,10
-Nysted,DK,166,2003,54.55,11.71,0,,72
-Horns Rev 2,DK,209,2009,55.60,7.59,0,,91
-Rødsand 2,DK,207,2010,54.56,11.55,0,,90
-Anholt,DK,400,2013,56.60,11.21,0,,111
-Horns Rev 3,DK,407,2019,55.70,7.69,0,,49
-Kriegers Flak,DK,605,2021,55.00,12.94,0,,72
-Vesterhav Syd,DK,168,2023,56.08,8.02,0,,20
-Vesterhav Nord,DK,176,2024,56.62,8.03,0,,21
-North Hoyle,UK,60,2003,53.417,-3.449,0,,30
-Scroby Sands,UK,60,2004,52.644,1.789,0,,30
-Kentish Flats,UK,140,2005,51.455,1.087,0,,45
-Barrow,UK,90,2006,53.99,-3.30,0,,30
-Burbo Bank,UK,90,2007,53.488,-3.185,0,,25
-Lynn and Inner Dowsing,UK,194,2009,53.16,0.45,0,,54
-Rhyl Flats,UK,90,2009,53.378,-3.64,0,,25
-Gunfleet Sands,UK,172,2010,51.72,1.219,0,,48
-Robin Rigg,UK,174,2010,54.756,-3.712,0,,58
-Thanet,UK,300,2010,51.43,1.633,0,,100
-Walney 1 and 2,UK,367,2012,54.05,-3.52,0,,102
-Sheringham Shoal,UK,317,2012,53.135,1.148,0,,88
-Greater Gabbard,UK,504,2012,51.88,1.94,0,,140
-Ormonde,UK,150,2012,54.089,-3.439,0,,30
-Teesside,UK,62,2013,54.645,-1.095,0,,27
-Lincs,UK,270,2013,53.19,0.49,0,,75
-London Array,UK,630,2013,51.63,1.50,0,,175
-West of Duddon Sands,UK,389,2014,53.985,-3.462,0,,108
-Gwynt y Môr,UK,576,2015,53.454,-3.627,0,,160
-Westermost Rough,UK,210,2015,53.805,0.15,0,,35
-Humber Gateway,UK,219,2015,53.644,0.293,0,,73
-Dudgeon,UK,402,2017,53.265,1.38,0,,67
-Burbo Bank Extension,UK,258,2017,53.48,-3.27,0,,32
-Hywind Scotland,UK,30,2017.8,57.48,-1.35,1,,5
-Race Bank,UK,573,2018,53.276,0.841,0,,91
-Rampion,UK,400,2018,50.67,-0.27,0,,116
-Galloper,UK,353,2018,51.88,2.04,0,,56
-Walney Extension,UK,659,2018,54.09,-3.74,0,,87
-Aberdeen Bay,UK,93,2018,57.22,-1.99,0,,11
-Beatrice,UK,588,2019,58.25,-2.88,0,,84
-Hornsea 1,UK,1218,2020,53.885,1.79,0,,174
-East Anglia ONE,UK,714,2020,52.23,2.49,0,,102
-Kincardine,UK,50,2021,57.0,-1.87,1,,5
-Moray East,UK,950,2022,58.19,-2.72,0,,100
-Triton Knoll,UK,857,2022,53.50,0.80,0,,90
-Hornsea 2,UK,1386,2022,54.0,1.50,0,,165
-Seagreen,UK,1075,2023,56.63,-1.93,0,,114
-Neart na Gaoithe,UK,450,2025,56.27,-2.25,0,,54
-Moray West,UK,882,2025,58.10,-3.05,0,,60
-Dogger Bank A,UK,1200,2025,54.77,1.91,0,,95
-alpha ventus,DE,60,2010,54.01,6.61,0,,12
-EnBW Baltic 1,DE,48,2011,54.61,12.65,0,,21
-BARD Offshore 1,DE,400,2013,54.357,5.98,0,,80
-Riffgat,DE,113,2014,53.69,6.48,0,,30
-Meerwind Süd/Ost,DE,288,2014,54.39,7.70,0,,80
-DanTysk,DE,288,2015,55.14,7.20,0,,80
-Nordsee Ost,DE,295,2015,54.44,7.68,0,,48
-Global Tech I,DE,400,2015,54.51,6.36,0,,80
-Borkum Riffgrund 1,DE,312,2015,53.97,6.55,0,,78
-Trianel Borkum,DE,200,2015,54.045,6.458,0,,40
-Butendiek,DE,288,2015,55.02,7.77,0,,80
-Amrumbank West,DE,302,2015,54.52,7.71,0,,80
-EnBW Baltic 2,DE,288,2015,54.98,13.16,0,,80
-Gode Wind 1 and 2,DE,582,2017,54.04,7.01,0,,97
-Sandbank,DE,288,2017,55.20,6.85,0,,72
-Veja Mate,DE,402,2017,54.32,5.87,0,,67
-Nordsee One,DE,332,2017,53.98,6.82,0,,54
-Nordergründe,DE,111,2017,53.835,8.168,0,,18
-Wikinger,DE,350,2018,54.836,14.068,0,,70
-Arkona,DE,385,2019,54.78,14.12,0,,60
-Merkur,DE,396,2019,54.04,6.56,0,,66
-Borkum Riffgrund 2,DE,450,2019,53.95,6.48,0,,56
-Hohe See,DE,497,2019,54.44,6.33,0,,71
-Deutsche Bucht,DE,260,2019,54.30,5.79,0,,31
-Albatros,DE,112,2020,54.49,6.24,0,,16
-Trianel Borkum II,DE,203,2020,54.06,6.47,0,,32
-Kaskasi,DE,342,2022,54.49,7.69,0,,38
-Arcadis Ost 1,DE,257,2023,54.82,13.66,0,,27
-Baltic Eagle,DE,476,2024,54.83,13.86,0,,50
-Gode Wind 3,DE,253,2024,54.03,7.10,0,,23
-Borkum Riffgrund 3,DE,913,2025,54.04,6.20,0,,83
-Egmond aan Zee,NL,108,2007,52.606,4.419,0,,36
-Prinses Amalia,NL,120,2008,52.59,4.22,0,,60
-Luchterduinen,NL,129,2015,52.40,4.16,0,,43
-Gemini,NL,600,2017,54.04,5.96,0,,150
-Borssele 1 and 2,NL,752,2020,51.70,3.07,0,,94
-Borssele 3 and 4,NL,732,2021,51.71,2.94,0,,77
-Hollandse Kust Zuid,NL,1529,2023,52.33,4.02,0,,139
-Hollandse Kust Noord,NL,759,2023,52.71,4.25,0,,69
-Thorntonbank,BE,325,2013,51.545,2.94,0,,54
-Belwind,BE,171,2010,51.67,2.80,0,,56
-Northwind,BE,216,2014,51.619,2.90,0,,72
-Nobelwind,BE,165,2017,51.66,2.82,0,,50
-Rentel,BE,309,2018,51.59,2.94,0,,42
-Norther,BE,370,2019,51.528,3.016,0,,44
-Northwester 2,BE,219,2020,51.686,2.757,0,,23
-SeaMade,BE,487,2020,51.68,2.80,0,,58
-Saint-Nazaire,FR,480,2022,47.15,-2.60,0,,80
-Saint-Brieuc,FR,496,2024,48.85,-2.53,0,,62
-Fécamp,FR,497,2024,49.89,0.22,0,,71
-Provence Grand Large,FR,25,2024,43.31,4.90,1,,3
-Yeu-Noirmoutier,FR,488,2025,46.88,-2.52,0,,61
-Lillgrund,SE,110,2007,55.516,12.80,0,,48
-Kårehamn,SE,48,2013,57.01,17.00,0,,16
-Tahkoluoto,FI,42,2017,61.637,21.396,0,,10
-Hywind Tampen,NO,88,2023,61.33,2.26,1,,11
-Arklow Bank,IE,25,2004,52.79,-5.95,0,,7
-WindFloat Atlantic,PT,25,2020,41.69,-9.06,1,,3
-Taranto,IT,30,2022,40.485,17.137,0,,10
+name,country,mw,year,lat,lon,floating,closed,turbines,owner
+Vindeby,DK,5,1991,54.97,11.13,0,2017,11,Ørsted
+Tunø Knob,DK,5,1995,55.97,10.36,0,,10,Ørsted
+Middelgrunden,DK,40,2001,55.69,12.67,0,,20,HOFOR & local cooperative
+Horns Rev 1,DK,160,2002,55.49,7.84,0,,80,Vattenfall & Ørsted
+Samsø,DK,23,2003,55.72,10.58,0,,10,Samsø municipality & locals
+Nysted,DK,166,2003,54.55,11.71,0,,72,Ørsted
+Horns Rev 2,DK,209,2009,55.60,7.59,0,,91,Ørsted
+Rødsand 2,DK,207,2010,54.56,11.55,0,,90,RWE
+Anholt,DK,400,2013,56.60,11.21,0,,111,Ørsted
+Horns Rev 3,DK,407,2019,55.70,7.69,0,,49,Vattenfall
+Kriegers Flak,DK,605,2021,55.00,12.94,0,,72,Vattenfall
+Vesterhav Syd,DK,168,2023,56.08,8.02,0,,20,Vattenfall
+Vesterhav Nord,DK,176,2024,56.62,8.03,0,,21,Vattenfall
+North Hoyle,UK,60,2003,53.417,-3.449,0,,30,RWE
+Scroby Sands,UK,60,2004,52.644,1.789,0,,30,RWE
+Kentish Flats,UK,140,2005,51.455,1.087,0,,45,Vattenfall
+Barrow,UK,90,2006,53.99,-3.30,0,,30,Ørsted
+Burbo Bank,UK,90,2007,53.488,-3.185,0,,25,Ørsted
+Lynn and Inner Dowsing,UK,194,2009,53.16,0.45,0,,54,Centrica
+Rhyl Flats,UK,90,2009,53.378,-3.64,0,,25,RWE
+Gunfleet Sands,UK,172,2010,51.72,1.219,0,,48,Ørsted
+Robin Rigg,UK,174,2010,54.756,-3.712,0,,58,RWE
+Thanet,UK,300,2010,51.43,1.633,0,,100,Vattenfall
+Walney 1 and 2,UK,367,2012,54.05,-3.52,0,,102,Ørsted
+Sheringham Shoal,UK,317,2012,53.135,1.148,0,,88,Equinor
+Greater Gabbard,UK,504,2012,51.88,1.94,0,,140,SSE & RWE
+Ormonde,UK,150,2012,54.089,-3.439,0,,30,Vattenfall
+Teesside,UK,62,2013,54.645,-1.095,0,,27,EDF
+Lincs,UK,270,2013,53.19,0.49,0,,75,Centrica & Ørsted
+London Array,UK,630,2013,51.63,1.50,0,,175,"RWE, Ørsted & Masdar"
+West of Duddon Sands,UK,389,2014,53.985,-3.462,0,,108,Ørsted & ScottishPower
+Gwynt y Môr,UK,576,2015,53.454,-3.627,0,,160,RWE
+Westermost Rough,UK,210,2015,53.805,0.15,0,,35,Ørsted
+Humber Gateway,UK,219,2015,53.644,0.293,0,,73,RWE
+Dudgeon,UK,402,2017,53.265,1.38,0,,67,Equinor
+Burbo Bank Extension,UK,258,2017,53.48,-3.27,0,,32,Ørsted
+Hywind Scotland,UK,30,2017.8,57.48,-1.35,1,,5,Equinor
+Race Bank,UK,573,2018,53.276,0.841,0,,91,Ørsted
+Rampion,UK,400,2018,50.67,-0.27,0,,116,RWE
+Galloper,UK,353,2018,51.88,2.04,0,,56,RWE
+Walney Extension,UK,659,2018,54.09,-3.74,0,,87,Ørsted
+Aberdeen Bay,UK,93,2018,57.22,-1.99,0,,11,Vattenfall
+Beatrice,UK,588,2019,58.25,-2.88,0,,84,SSE
+Hornsea 1,UK,1218,2020,53.885,1.79,0,,174,Ørsted
+East Anglia ONE,UK,714,2020,52.23,2.49,0,,102,ScottishPower (Iberdrola)
+Kincardine,UK,50,2021,57.0,-1.87,1,,5,Cobra & Flotation Energy
+Moray East,UK,950,2022,58.19,-2.72,0,,100,Ocean Winds
+Triton Knoll,UK,857,2022,53.50,0.80,0,,90,RWE
+Hornsea 2,UK,1386,2022,54.0,1.50,0,,165,Ørsted
+Seagreen,UK,1075,2023,56.63,-1.93,0,,114,SSE & TotalEnergies
+Neart na Gaoithe,UK,450,2025,56.27,-2.25,0,,54,EDF & ESB
+Moray West,UK,882,2025,58.10,-3.05,0,,60,Ocean Winds
+Dogger Bank A,UK,1200,2025,54.77,1.91,0,,95,"SSE, Equinor & Vårgrønn"
+alpha ventus,DE,60,2010,54.01,6.61,0,,12,"EWE, RWE & Vattenfall"
+EnBW Baltic 1,DE,48,2011,54.61,12.65,0,,21,EnBW
+BARD Offshore 1,DE,400,2013,54.357,5.98,0,,80,Ocean Breeze (built by BARD)
+Riffgat,DE,113,2014,53.69,6.48,0,,30,EWE
+Meerwind Süd/Ost,DE,288,2014,54.39,7.70,0,,80,WindMW
+DanTysk,DE,288,2015,55.14,7.20,0,,80,Vattenfall & SWM
+Nordsee Ost,DE,295,2015,54.44,7.68,0,,48,RWE
+Global Tech I,DE,400,2015,54.51,6.36,0,,80,Global Tech I consortium
+Borkum Riffgrund 1,DE,312,2015,53.97,6.55,0,,78,Ørsted
+Trianel Borkum,DE,200,2015,54.045,6.458,0,,40,Trianel
+Butendiek,DE,288,2015,55.02,7.77,0,,80,wpd
+Amrumbank West,DE,302,2015,54.52,7.71,0,,80,RWE
+EnBW Baltic 2,DE,288,2015,54.98,13.16,0,,80,EnBW
+Gode Wind 1 and 2,DE,582,2017,54.04,7.01,0,,97,Ørsted
+Sandbank,DE,288,2017,55.20,6.85,0,,72,Vattenfall & SWM
+Veja Mate,DE,402,2017,54.32,5.87,0,,67,CIP & Highland Group
+Nordsee One,DE,332,2017,53.98,6.82,0,,54,Northland Power & RWE
+Nordergründe,DE,111,2017,53.835,8.168,0,,18,wpd
+Wikinger,DE,350,2018,54.836,14.068,0,,70,Iberdrola
+Arkona,DE,385,2019,54.78,14.12,0,,60,RWE & Equinor
+Merkur,DE,396,2019,54.04,6.56,0,,66,Merkur Offshore
+Borkum Riffgrund 2,DE,450,2019,53.95,6.48,0,,56,Ørsted
+Hohe See,DE,497,2019,54.44,6.33,0,,71,EnBW
+Deutsche Bucht,DE,260,2019,54.30,5.79,0,,31,Northland Power
+Albatros,DE,112,2020,54.49,6.24,0,,16,EnBW
+Trianel Borkum II,DE,203,2020,54.06,6.47,0,,32,Trianel & EWE
+Kaskasi,DE,342,2022,54.49,7.69,0,,38,RWE
+Arcadis Ost 1,DE,257,2023,54.82,13.66,0,,27,Parkwind
+Baltic Eagle,DE,476,2024,54.83,13.86,0,,50,Iberdrola
+Gode Wind 3,DE,253,2024,54.03,7.10,0,,23,Ørsted
+Borkum Riffgrund 3,DE,913,2025,54.04,6.20,0,,83,Ørsted
+Egmond aan Zee,NL,108,2007,52.606,4.419,0,,36,Shell & Vattenfall
+Prinses Amalia,NL,120,2008,52.59,4.22,0,,60,Eneco
+Luchterduinen,NL,129,2015,52.40,4.16,0,,43,Eneco & Mitsubishi
+Gemini,NL,600,2017,54.04,5.96,0,,150,Northland Power
+Borssele 1 and 2,NL,752,2020,51.70,3.07,0,,94,Ørsted
+Borssele 3 and 4,NL,732,2021,51.71,2.94,0,,77,Shell & Eneco (Blauwwind)
+Hollandse Kust Zuid,NL,1529,2023,52.33,4.02,0,,139,Vattenfall & BASF
+Hollandse Kust Noord,NL,759,2023,52.71,4.25,0,,69,Shell & Eneco (CrossWind)
+Thorntonbank,BE,325,2013,51.545,2.94,0,,54,C-Power
+Belwind,BE,171,2010,51.67,2.80,0,,56,Parkwind
+Northwind,BE,216,2014,51.619,2.90,0,,72,Parkwind
+Nobelwind,BE,165,2017,51.66,2.82,0,,50,Parkwind
+Rentel,BE,309,2018,51.59,2.94,0,,42,Otary
+Norther,BE,370,2019,51.528,3.016,0,,44,Elicio & Eneco
+Northwester 2,BE,219,2020,51.686,2.757,0,,23,Parkwind
+SeaMade,BE,487,2020,51.68,2.80,0,,58,Otary
+Saint-Nazaire,FR,480,2022,47.15,-2.60,0,,80,EDF & Enbridge
+Saint-Brieuc,FR,496,2024,48.85,-2.53,0,,62,Iberdrola
+Fécamp,FR,497,2024,49.89,0.22,0,,71,EDF & Enbridge
+Provence Grand Large,FR,25,2024,43.31,4.90,1,,3,EDF
+Yeu-Noirmoutier,FR,488,2025,46.88,-2.52,0,,61,Ocean Winds
+Lillgrund,SE,110,2007,55.516,12.80,0,,48,Vattenfall
+Kårehamn,SE,48,2013,57.01,17.00,0,,16,RWE
+Tahkoluoto,FI,42,2017,61.637,21.396,0,,10,Suomen Hyötytuuli
+Hywind Tampen,NO,88,2023,61.33,2.26,1,,11,Equinor
+Arklow Bank,IE,25,2004,52.79,-5.95,0,,7,GE
+WindFloat Atlantic,PT,25,2020,41.69,-9.06,1,,3,Ocean Winds
+Taranto,IT,30,2022,40.485,17.137,0,,10,Renexia
