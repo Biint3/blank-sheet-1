@@ -198,6 +198,37 @@ Alt text: "Animated world map from 1957 to 2026. Sparks rise from launch sites e
 **Caveats to keep if challenged**: early winds (1950s–60s) were often overestimated, so the Category 5 count
 is not a trend; the time along each track is interpolated by distance.
 
+## 11 · Wind at sea (offshore wind farms)
+
+`out/offshore_wind_1080x1350.mp4` (4:5, X) and `out/offshore_wind_wide_1920x1080.mp4` (16:9, LinkedIn/YouTube). 91 seconds.
+
+**Hook options**
+> In 1991 Denmark put 11 turbines in the sea. Total: 5 MW.
+> Today one turbine at Moray West makes three times that.
+
+> Every offshore wind farm in Europe, in the order they were built. 5 MW to 39 GW in 34 years.
+
+**Thread**
+1. 1991, Vindeby: the first offshore wind farm in the world. Eleven turbines of 0.45 MW. It was taken down in 2017.
+2. 2002, Horns Rev 1: 80 turbines in the open North Sea, the first at the scale of a power station.
+3. 2013, London Array: 630 MW in the Thames Estuary, the largest in the world until 2018.
+4. Germany had to build far out, up to 100 km from shore in 40 m of water, to stay clear of the Wadden Sea.
+5. 2017, Hywind Scotland: the first floating wind farm. The orange dots are floating.
+6. Hornsea 1 (2020) was the first above 1 GW. Hornsea 2 followed: 165 turbines, 89 km from the coast.
+7. 2023, Hollandse Kust Zuid: 1.5 GW, the first built without subsidy.
+8. Dogger Bank, 130 km from land, will be 3.6 GW when all three phases are complete.
+9. The sea colour is real depth. The farms sit on the shallow shelf: that is why the North Sea leads.
+
+**LinkedIn copy**
+> Europe's offshore wind, farm by farm.
+> 1991: 11 turbines, 5 MW. 2025: about 39 GW across 111 operating wind farms, 44% of it in UK waters.
+> The map follows the build-out: Denmark first, then Britain, the German Bight, the Dutch coast, France, and Dogger Bank.
+> Turbine size went from 0.45 MW to 14.7 MW in one working lifetime.
+
+**Caveats to keep if challenged**: the list is curated by hand from operator and public figures (farms above about 20 MW),
+dated by year of full operation; projects still commissioning at the end of 2025 are left out and only phase A of Dogger Bank is counted,
+so the total is a little below industry totals. Turbine positions inside each farm are illustrative, not surveyed layouts.
+
 ## LinkedIn (16:9, `*_wide_1920x1080.mp4`)
 
 Upload the video natively (no link in the post; put the source in the first comment). LinkedIn

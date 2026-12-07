@@ -53,6 +53,20 @@ Track data: NOAA IBTrACS v04r01 (public domain), simplified tracks from
 github.com/Tristan-Hotham/hurricane-tracks (MIT, licence in `storms/data/`). Colour is the mean
 intensity of the tracks through a pixel, brightness their number; tracks without a wind record are grey.
 
+### Wind at sea (`offshore/`)
+
+Offshore wind farms in Europe, 1991 to 2025, with a camera that travels to each milestone farm.
+
+```bash
+python3 offshore/base.py          # sea-depth and relief basemap from the cached terrain tiles -> offshore/base.npz
+offshore/make_video.sh            # 4:5; LAYOUT=wide offshore/make_video.sh for 16:9
+```
+
+- `offshore/farms.csv` is a hand-curated table (name, country, MW, year of full operation, position, floating, closed, turbines).
+  It holds farms above about 20 MW that were fully operating by the end of 2025; only phase A of Dogger Bank is counted.
+- Turbine dots inside a farm are an illustrative hex grid at about 5.5 MW/km², not surveyed positions.
+- The camera tour, captions and featured farms are the `SCENES` list in `offshore/render.py`.
+
 ### Formats
 
 Every renderer takes two environment variables:
