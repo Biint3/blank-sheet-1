@@ -18,7 +18,7 @@ if WIDE:
 else:
     CW, CH, SC, WSCALE = 2160, 2700, 2.0, 1.0
 P = lambda v: int(round(v * SC))
-NAME = "offshore_wind" + ("_wide" if WIDE else "") + ("_long" if float(os.environ.get("PACE", "1")) > 1.3 else "")
+NAME = "offshore_wind" + ("_wide" if WIDE else "") + ("_long" if float(os.environ.get("PACE", "1")) > 1.3 else "") + ("_narrated" if os.environ.get("NARR") else "")
 fwd = Transformer.from_crs(4326, 3035, always_xy=True)
 
 # ---------------------------------------------------------------- farms
@@ -88,6 +88,12 @@ SC_T = []; _t = LEAD
 for s in SCENES:
     SC_T.append((_t, _t + s[0] * PACE)); _t += s[0] * PACE + MOVE
 T_TOTAL = _t - MOVE
+NARR = os.environ.get("NARR")
+if NARR:                                                # scene timing follows the narration: one paragraph per scene
+    import json
+    _n = json.load(open(NARR)); _st = _n["starts"]; MOVE = 1.8     # the camera leaves 1.1 s before a paragraph and lands 0.7 s into it
+    SC_T = [(LEAD + _st[i] + (0.7 if i else 0.0), LEAD + (_st[i + 1] - 1.1 if i + 1 < len(_st) else _n["duration"] + 3.0)) for i in range(len(_st))]
+    T_TOTAL = SC_T[-1][1]
 N_FRAMES = int(round(T_TOTAL * FPS))
 CAMS = [(*fwd.transform(s[3], s[4]), s[5] * 1000 * WSCALE) for s in SCENES]
 ease = lambda u: u * u * (3 - 2 * u)
@@ -190,7 +196,7 @@ def label_layout(si, view):
     vis["px"] = (vis.x - x0) * k; vis["py"] = (y1 - vis.y) * k
     vis = vis[(vis.px > P(40)) & (vis.px < CW - P(40)) & (vis.py > TOP_H + P(30)) & (vis.py < CH - BOT_H - P(30))]
     vis["pri"] = vis.mw + 1e6 * vis.name.isin(feat)
-    nmax = (16 if si < len(SCENES) - 1 else 12) + (6 if PACE > 1.3 else 0)
+    nmax = (16 if si < len(SCENES) - 1 else 12) + (6 if PACE > 1.3 or NARR else 0)
     dr = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     boxes = [(r.px - FR[i] * k - P(4), r.py - FR[i] * k - P(4), r.px + FR[i] * k + P(4), r.py + FR[i] * k + P(4)) for i, r in vis.iterrows()]
     nfarm = len(boxes)
